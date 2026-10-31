@@ -1,0 +1,106 @@
+flowchart TD
+    n0["3M 3C B|~~|  0M 0C"]
+    n1["3M 2C  |~~|B 0M 1C"]
+    n0 -->|"0M1C #gt;"| n1
+    n6["3M 3C B|~~|  0M 0C"]
+    n1 -->|"0M1C #lt;"| n6
+    n2["3M 1C  |~~|B 0M 2C"]
+    n0 -->|"0M2C #gt;"| n2
+    n7["3M 2C B|~~|  0M 1C"]
+    n2 -->|"0M1C #lt;"| n7
+    n12["3M 1C  |~~|B 0M 2C"]
+    n7 -->|"0M1C #gt;"| n12
+    n13["3M 0C  |~~|B 0M 3C"]
+    n7 -->|"0M2C #gt;"| n13
+    n17["3M 1C B|~~|  0M 2C"]
+    n13 -->|"0M1C #lt;"| n17
+    n19["3M 0C  |~~|B 0M 3C"]
+    n17 -->|"0M1C #gt;"| n19
+    n20["2M 1C  |~~|B 1M 2C"]
+    n17 -->|"1M0C #gt;"| n20
+    n21["2M 0C  |~~|B 1M 3C"]
+    n17 -->|"1M1C #gt;"| n21
+    n22["1M 1C  |~~|B 2M 2C"]
+    n17 -->|"2M0C #gt;"| n22
+    n23["1M 2C B|~~|  2M 1C"]
+    n22 -->|"0M1C #lt;"| n23
+    n24["1M 3C B|~~|  2M 0C"]
+    n22 -->|"0M2C #lt;"| n24
+    n25["2M 1C B|~~|  1M 2C"]
+    n22 -->|"1M0C #lt;"| n25
+    n26["2M 2C B|~~|  1M 1C"]
+    n22 -->|"1M1C #lt;"| n26
+    n28["2M 1C  |~~|B 1M 2C"]
+    n26 -->|"0M1C #gt;"| n28
+    n29["2M 0C  |~~|B 1M 3C"]
+    n26 -->|"0M2C #gt;"| n29
+    n30["1M 2C  |~~|B 2M 1C"]
+    n26 -->|"1M0C #gt;"| n30
+    n31["1M 1C  |~~|B 2M 2C"]
+    n26 -->|"1M1C #gt;"| n31
+    n32["0M 2C  |~~|B 3M 1C"]
+    n26 -->|"2M0C #gt;"| n32
+    n33["0M 3C B|~~|  3M 0C"]
+    n32 -->|"0M1C #lt;"| n33
+    n37["0M 2C  |~~|B 3M 1C"]
+    n33 -->|"0M1C #gt;"| n37
+    n38["0M 1C  |~~|B 3M 2C"]
+    n33 -->|"0M2C #gt;"| n38
+    n39["0M 2C B|~~|  3M 1C"]
+    n38 -->|"0M1C #lt;"| n39
+    n44["0M 1C  |~~|B 3M 2C"]
+    n39 -->|"0M1C #gt;"| n44
+    n45["0M 0C  |~~|B 3M 3C"]
+    n39 -->|"0M2C #gt;"| n45
+    n40["0M 3C B|~~|  3M 0C"]
+    n38 -->|"0M2C #lt;"| n40
+    n41["1M 1C B|~~|  2M 2C"]
+    n38 -->|"1M0C #lt;"| n41
+    n46["1M 0C  |~~|B 2M 3C"]
+    n41 -->|"0M1C #gt;"| n46
+    n47["0M 1C  |~~|B 3M 2C"]
+    n41 -->|"1M0C #gt;"| n47
+    n48["0M 0C  |~~|B 3M 3C"]
+    n41 -->|"1M1C #gt;"| n48
+    n42["1M 2C B|~~|  2M 1C"]
+    n38 -->|"1M1C #lt;"| n42
+    n43["2M 1C B|~~|  1M 2C"]
+    n38 -->|"2M0C #lt;"| n43
+    n34["1M 2C B|~~|  2M 1C"]
+    n32 -->|"1M0C #lt;"| n34
+    n35["1M 3C B|~~|  2M 0C"]
+    n32 -->|"1M1C #lt;"| n35
+    n36["2M 2C B|~~|  1M 1C"]
+    n32 -->|"2M0C #lt;"| n36
+    n27["3M 1C B|~~|  0M 2C"]
+    n22 -->|"2M0C #lt;"| n27
+    n18["3M 2C B|~~|  0M 1C"]
+    n13 -->|"0M2C #lt;"| n18
+    n14["2M 2C  |~~|B 1M 1C"]
+    n7 -->|"1M0C #gt;"| n14
+    n15["2M 1C  |~~|B 1M 2C"]
+    n7 -->|"1M1C #gt;"| n15
+    n16["1M 2C  |~~|B 2M 1C"]
+    n7 -->|"2M0C #gt;"| n16
+    n8["3M 3C B|~~|  0M 0C"]
+    n2 -->|"0M2C #lt;"| n8
+    n3["2M 3C  |~~|B 1M 0C"]
+    n0 -->|"1M0C #gt;"| n3
+    n4["2M 2C  |~~|B 1M 1C"]
+    n0 -->|"1M1C #gt;"| n4
+    n9["2M 3C B|~~|  1M 0C"]
+    n4 -->|"0M1C #lt;"| n9
+    n10["3M 2C B|~~|  0M 1C"]
+    n4 -->|"1M0C #lt;"| n10
+    n11["3M 3C B|~~|  0M 0C"]
+    n4 -->|"1M1C #lt;"| n11
+    n5["1M 3C  |~~|B 2M 0C"]
+    n0 -->|"2M0C #gt;"| n5
+    classDef goal fill:#b7e4c7,stroke:#1b4332,stroke-width:3px,color:#000
+    classDef path fill:#d8f3dc,stroke:#2d6a4f,stroke-width:3px,color:#000
+    classDef invalid fill:#ffccd5,stroke:#c9184a,stroke-dasharray:4,color:#000
+    classDef repeated fill:#e9ecef,stroke:#868e96,stroke-dasharray:4,color:#555
+    class n45 goal
+    class n0,n2,n7,n13,n17,n22,n26,n32,n33,n38,n39 path
+    class n20,n21,n23,n24,n25,n28,n29,n30,n46,n42,n43,n34,n35,n15,n16,n3,n9,n5 invalid
+    class n6,n12,n19,n31,n37,n44,n40,n47,n48,n36,n27,n18,n14,n8,n10,n11 repeated
