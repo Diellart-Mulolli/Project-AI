@@ -1,0 +1,8 @@
+# Project-AI — Uninformed Search Techniques
+#
+# Python 3.8 or newer. Everything uses only the Python standard library
+# (collections, itertools, math, http.server, unittest, ...), so there are no
+# packages to install: `pip install -r requirements.txt` succeeds and installs nothing.
+#
+# The browser UI (python ui/app.py) needs any current browser. Its icons are loaded
+# from the Font Awesome CDN (cdnjs); everything else, including the formulas, works offline.
