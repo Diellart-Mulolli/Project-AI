@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Uninformed Search Techniques</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-problem="golfers">
+<div id="banner" class="banner" role="alert"></div>
+<header>
+  <div class="brand"><span id="logo" class="logo" aria-hidden="true"></span><span class="brand-text">Uninformed Search Techniques</span></div>
+  <nav id="tabs"><span id="tab-ink"></span></nav>
+  <div class="head-tools">
+    <button id="theme-btn" class="icon-btn" title="Light / dark mode"><i class="fa-solid fa-moon"></i></button>
+    <button id="keys-btn" class="icon-btn" title="Keyboard shortcuts"><i class="fa-regular fa-keyboard"></i></button>
+  </div>
+  <div id="keys-pop" class="keys-pop" role="dialog" aria-label="Keyboard shortcuts">
+    <h3>Keyboard shortcuts</h3>
+    <table>
+      <tr><td><kbd>Space</kbd></td><td>play / pause the search</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>one step back / forward</td></tr>
+      <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>first / last step</td></tr>
+      <tr><td><kbd>B</kbd> <kbd>D</kbd> <kbd>I</kbd></td><td>show BFS / DFS / IDDFS</td></tr>
+      <tr><td><kbd>T</kbd></td><td>open the large search tree</td></tr>
+      <tr><td><kbd>C</kbd></td><td>open the full BFS vs DFS vs IDDFS comparison</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>close a pop-up</td></tr>
+    </table>
+  </div>
+  <div id="loader"></div>
+</header>
+
+<main id="page">
+  <!-- left: instance and model -->
+  <section class="col">
+    <div class="card instance" style="--i:0">
+      <h2>Instance</h2>
+      <div id="params" class="params">
+        <label class="slider" id="budget-box">
+          <span>Node budget <b id="budget-val"></b></span>
+          <input id="budget" type="range" min="0" max="5" step="1" value="4">
+        </label>
+      </div>
+      <p id="run-status" class="note"></p>
+    </div>
+
+    <div class="card model" style="--i:1">
+      <h2 id="model-title">Model</h2>
+      <p id="model-task" class="note"></p>
+      <div class="seg" id="segments"></div>
+      <div id="model-body" class="model-body"></div>
+    </div>
+  </section>
+
+  <!-- centre: replay (state + search tree) -->
+  <section class="col">
+    <div class="card stage" id="stage" style="--i:2">
+      <div class="stage-head">
+        <h2>Search</h2>
+        <span id="badge" class="badge">—</span>
+        <span id="solution" class="solution"></span>
+        <div class="toggle" id="strategy" data-s="bfs" title="BFS = breadth-first, DFS = depth-first, IDDFS = iterative deepening depth-first">
+          <span class="thumb"></span>
+          <button data-s="bfs">BFS</button><button data-s="dfs">DFS</button><button data-s="ids">IDDFS</button>
+        </div>
+      </div>
+
+      <div class="panes">
+        <div class="pane">
+          <div class="pane-head"><span>Current state</span></div>
+          <div id="state-view" class="view"></div>
+        </div>
+        <div class="pane">
+          <div class="pane-head">
+            <span>Search tree <small id="tree-note" class="muted"></small></span>
+            <span class="tools">
+              <button id="tree-follow" class="on" title="Keep the current node in view">◎ follow</button>
+              <button id="tree-fit" title="Show the whole drawn tree">⤢ fit</button>
+              <button id="tree-big" title="Open a large tree (graph and text)">⛶</button>
+            </span>
+          </div>
+          <svg id="tree" class="tree" role="img" aria-label="Search tree explored so far"></svg>
+          <div class="tree-legend" id="tree-legend"></div>
+        </div>
+      </div>
+
+      <div id="repr-line" class="repr-line" title="Click to see the whole Python value">
+        <span id="repr-type" class="type"></span><code id="repr"></code>
+      </div>
+      <div class="controls">
+        <button id="first" title="First step (Home)">⏮</button>
+        <button id="prev" title="Previous step (←)">◀</button>
+        <button id="play" class="play" title="Play / pause (Space)">▶</button>
+        <button id="next" title="Next step (→)">▶</button>
+        <button id="last" title="Last step (End)">⏭</button>
+        <input id="step" type="range" min="0" max="0" value="0">
+        <span id="step-val" class="counter"></span>
+      </div>
+      <div class="controls">
+        <span class="label">Speed</span>
+        <input id="speed" type="range" min="0" max="100" value="40">
+        <span id="speed-val" class="counter"></span>
+      </div>
+      <div id="step-info" class="info"></div>
+      <div class="strip">
+        <span id="frontier-title" class="strip-title">Frontier</span>
+        <span id="frontier-count" class="pill"></span>
+        <div id="frontier" class="frontier"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- right: goal and comparison -->
+  <section class="col">
+    <div class="card goal-card" style="--i:3">
+      <h2>Goal state <span id="goal-who" class="who"></span></h2>
+      <div id="goal-view" class="view mini"></div>
+      <div id="goal-stats" class="stats"></div>
+    </div>
+    <div class="card compare" style="--i:4">
+      <h2 class="row">BFS vs DFS vs IDDFS
+        <button id="cmp-open" class="mini-btn" title="Full comparison (C)">⤢ details</button></h2>
+      <div id="results" class="results"></div>
+      <div id="bars" class="bars"></div>
+      <svg id="chart" preserveAspectRatio="none" role="button" tabindex="0"
+           aria-label="Frontier size during the search; click for the full comparison"><title>Click for the full comparison</title></svg>
+      <div class="legend">
+        <span class="lg-item"><span class="sw bfs"></span>BFS</span>
+        <span class="lg-item"><span class="sw dfs"></span>DFS</span>
+        <span class="lg-item"><span class="sw ids"></span>IDDFS</span>
+        <span class="lg-item muted">frontier size over time, log scale</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="cmp-overlay" class="overlay" role="dialog" aria-label="BFS vs DFS vs IDDFS">
+  <div class="sheet cmp-sheet">
+    <div class="sheet-head">
+      <h2>BFS vs DFS vs IDDFS <span id="cmp-sub" class="cmp-sub"></span></h2>
+      <div id="cmp-scale" class="cmp-scale">
+        <span>x</span><div class="seg-mini"><button data-axis="x" data-scale="lin">linear</button><button data-axis="x" data-scale="log" class="on">log</button></div>
+        <span>y</span><div class="seg-mini"><button data-axis="y" data-scale="lin">linear</button><button data-axis="y" data-scale="log" class="on">log</button></div>
+      </div>
+      <button id="cmp-close" class="close-btn" title="Close (Esc)">✕</button>
+    </div>
+    <div id="cmp-cards" class="cmp-cards"></div>
+    <div class="cmp-main">
+      <div id="cmp-chart-wrap" class="cmp-chart-wrap">
+        <svg id="cmp-chart" role="img" aria-label="Frontier size against nodes visited for BFS, DFS and IDDFS"></svg>
+        <div id="cmp-tip" class="cmp-tip"></div>
+      </div>
+      <div id="cmp-notes" class="cmp-notes"></div>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" class="overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="overlay-title"></h2>
+      <div class="seg-mini" id="overlay-mode"><button data-m="graph" class="on">Graph</button><button data-m="text">Text</button></div>
+      <button id="overlay-close">✕</button>
+    </div>
+    <svg id="overlay-tree" class="tree big" role="img" aria-label="Large search tree"></svg>
+    <div class="tree-legend" id="overlay-legend"></div>
+    <pre id="overlay-body"></pre>
+  </div>
+</div>
+
+<script src="math.js"></script>
+<script src="tree.js"></script>
+<script src="compare.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
