@@ -16,7 +16,7 @@ class PuzzleModel(Model):
     SOFT = ["None: every legal board sequence that reaches the goal is a solution; using few moves is "
             "the objective, not a constraint."]
     OBJECTIVE_TEX = [r"\min_{\pi} \; g(\pi) = |\pi|",
-                     r"\pi = (a_1, \ldots, a_k), \; \text{start} \to \text{goal}"]
+                     r"\pi = (a_1, \ldots, a_k) \\ \text{from start to goal}"]
     OBJECTIVE = "Every move costs 1, so the cost of a solution path π is its number of moves."
     EVALUATION_TEX = [r"\mathrm{eval}(n) = g(n) = \mathrm{depth}(n)"]
     EVALUATION = ("g(n) = moves already made: the cost paid so far, not an estimate of what is left (that "

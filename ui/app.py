@@ -33,7 +33,7 @@ from search.engine import add_evaluations, search  # noqa: E402
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 FILES = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/tree.js": "tree.js",
          "/math.js": "math.js", "/compare.js": "compare.js", "/style.css": "style.css"}
-UI_VERSION = 6                              # must match UI_VERSION in static/app.js
+UI_VERSION = 7                              # must match UI_VERSION in static/app.js
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8"}
 MAX_BUDGET = 500_000

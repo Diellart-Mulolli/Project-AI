@@ -145,6 +145,12 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .stage::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px;
   background: linear-gradient(90deg, var(--bfs), var(--accent)); transition: background .4s; }
 .stage.dfs::before { background: linear-gradient(90deg, var(--dfs), var(--accent)); }
+.stage.sol::before { background: linear-gradient(90deg, var(--good), var(--accent)); }    /* playing the solution */
+.mode button { padding: 3px 11px; font-size: 13px; }
+.mode button:disabled { opacity: .4; cursor: not-allowed; }
+.badge.move { background: var(--soft); color: var(--accent); }
+#solution .done { opacity: .55; }
+#solution .now { color: var(--good); font-weight: 700; }
 .stage.ids::before { background: linear-gradient(90deg, var(--ids), var(--accent)); }
 .stage.reached { animation: glow 1.2s var(--ease); }
 @keyframes glow { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 60%, transparent); }
@@ -154,9 +160,9 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .badge { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--panel2); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .badge.goal { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); animation: pulse 1s var(--ease); }
 .badge.dead { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); animation: shake .35s; }
-.solution { flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: fade .4s var(--ease); }
-.solution:empty { display: none; }
-.solution b { color: var(--good); }
+#solution { flex: 1 1 0; min-width: 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: fade .4s var(--ease); }
+#solution:empty { display: none; }
+#solution b { color: var(--good); }
 .badge.cut { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
 @keyframes pulse { 30% { transform: scale(1.25); } }
 @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
@@ -314,7 +320,10 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 #chart { flex: 1 1 60px; min-height: 40px; width: 100%; margin-top: 8px; background: var(--panel2); border-radius: 8px;
   cursor: zoom-in; outline: 1px solid transparent; transition: outline-color .2s; }
 #chart:hover, #chart:focus-visible { outline-color: var(--accent); }
-.compare h2.row { display: flex; align-items: center; justify-content: space-between; }
+.compare h2.row, .goal-card h2.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mini-btn[hidden] { display: none; }
+.mini-btn:disabled { opacity: .45; cursor: not-allowed; }
+.mini-btn:disabled:hover { color: var(--muted); border-color: var(--line); }
 .mini-btn { border: 1px solid var(--line); background: var(--panel2); color: var(--muted); font: inherit; font-size: 11px;
   font-weight: 600; padding: 2px 8px; border-radius: 6px; cursor: pointer; transition: color .2s, border-color .2s; }
 .mini-btn:hover { color: var(--text); border-color: var(--accent); }
@@ -375,12 +384,13 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 
 /* Big-O panel */
 table.bigo { width: 100%; border-collapse: collapse; font: .88em ui-monospace, monospace; margin: .6em 0 .3em; }
-table.bigo th, table.bigo td { padding: 2px 3px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.bigo th, table.bigo td { padding: .2em .3em; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
 table.bigo td { font-size: .95em; }
 table.bigo tr:first-child th { color: var(--muted); font-weight: 600; font-family: system-ui, sans-serif; }
 table.bigo th:first-child { text-align: left; }
 table.bigo th.bfs { color: var(--bfs); } table.bigo th.dfs { color: var(--dfs); } table.bigo th.ids { color: var(--ids); }
-.formula-box { margin: 4px 0; padding: 4px; background: var(--panel2); border-radius: 8px; overflow: hidden; font-size: 15px; }
+.formula-box { margin: .3em 0; padding: .3em; background: var(--panel2); border-radius: 8px; font-size: 15px;
+  overflow-x: clip; overflow-y: visible; }   /* tall glyphs (sums, |x|) may reach past the box: never cut them */
 .formula-box math { display: block; font-size: inherit; color: var(--text);
   font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", "DejaVu Math TeX Gyre", math, serif; }
 .formula-box.compact math { display: block; margin: 3px 0; text-align: center; }

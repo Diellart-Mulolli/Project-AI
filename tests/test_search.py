@@ -132,6 +132,25 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(result["stats"]["expanded"], 500)
         self.assertEqual(len(result["steps"]), 20)
         self.assertFalse(result["stats"]["found"])
+        self.assertIsNone(result["solution"])                                     # nothing to play back
+
+    def test_solution_path_plays_from_the_initial_state(self):
+        """The solution sent for playing back runs from the initial state to the goal, one move a step."""
+        for key in MODELS:
+            model = build(key, {})
+            for strategy in ("bfs", "dfs", "ids"):
+                result = add_evaluations(model, search(model, strategy, 50_000, record=50))
+                if not result["goal"]:
+                    continue
+                with self.subTest(problem=key, strategy=strategy):
+                    solution = result["solution"]
+                    self.assertEqual(len(solution), result["goal"]["depth"] + 1)
+                    self.assertEqual(solution[0]["view"], model.view(model.initial))
+                    self.assertIsNone(solution[0]["action"])
+                    self.assertEqual([s["action"] for s in solution[1:]], result["goal"]["path"])
+                    self.assertEqual(solution[-1]["view"], result["goal"]["view"])
+                    self.assertTrue(all("eval" in s for s in solution))
+                    self.assertNotIn("_solution_states", result)
 
 
 class TheoryTest(unittest.TestCase):

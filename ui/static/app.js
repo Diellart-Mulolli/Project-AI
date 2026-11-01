@@ -1,7 +1,7 @@
 // Uninformed search UI. The Python server runs BFS, DFS and IDDFS (ui/engine.py); this file only
 // draws: the sliders, the replay of the recorded steps, the frontier, the goal and the comparison.
 
-const UI_VERSION = 6;                                    // must match UI_VERSION in ui/app.py
+const UI_VERSION = 7;                                    // must match UI_VERSION in ui/app.py
 const BUDGETS = [1000, 10000, 50000, 100000, 200000, 500000];
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const LEVELS = ["", "Easy", "Medium", "Hard"];
@@ -22,6 +22,10 @@ let current = null;         // selected problem
 let values = {};            // key -> {slider: value}
 let segment = "state";      // visible part of the model card
 let strategy = "bfs";
+let mode = "search";        // "search": replay the search node by node; "solution": play the solution path
+let solSteps = null;        // the solution path as replay steps (solution mode)
+let searchStep = 0;         // where the search replay was before switching to the solution
+const speeds = { search: 40, solution: 18 };   // speed slider per mode; 18 = 3 moves/s, slow enough to follow
 let data = null;            // answer of /api/run for the current instance
 const cache = new Map();    // query string -> answer (makes switching tabs instant)
 let request = 0;
@@ -103,7 +107,7 @@ async function init() {
   $("budget").onchange = run;
   $("budget").oninput();
   $("speed").oninput = () => {
-    $("speed-val").textContent = `${speed()} steps/s`;
+    $("speed-val").textContent = `${speed()} ${mode === "solution" ? "moves" : "steps"}/s`;
     paint($("speed"));
     document.body.classList.toggle("fast", playing && speed() > 25);
   };
@@ -115,6 +119,8 @@ async function init() {
   $("first").onclick = () => jumpTo(0);
   $("last").onclick = () => jumpTo(+$("step").max);
   for (const b of $("strategy").querySelectorAll("button")) b.onclick = () => setStrategy(b.dataset.s);
+  for (const b of $("mode").querySelectorAll("button")) b.onclick = () => setMode(b.dataset.m, b.dataset.m === "solution");
+  $("sol-play").onclick = () => setMode("solution", true);
   for (const id of ["tree-legend", "overlay-legend"]) $(id).replaceChildren(...treeLegend());
   compare = new CompareView();
   $("chart").onclick = openCompare;
@@ -133,7 +139,9 @@ async function init() {
   }
   $("repr-line").onclick = () => {
     const s = currentStep();
-    if (s) openOverlay(`Python value of node #${s.id} — ${s.type}`, `${s.repr}\n\n${models[current].data_structure}`);
+    if (!s) return;
+    const which = mode === "solution" ? `the state after move ${s.depth}` : `node #${s.id}`;
+    openOverlay(`Python value of ${which} — ${s.type}`, `${s.repr}\n\n${models[current].data_structure}`);
   };
   $("overlay-close").onclick = closeOverlay;
   $("overlay").onclick = (e) => { if (e.target === $("overlay")) closeOverlay(); };
@@ -201,6 +209,7 @@ function onKey(e) {
   else if (e.key === "b" || e.key === "B") setStrategy("bfs");
   else if (e.key === "d" || e.key === "D") setStrategy("dfs");
   else if (e.key === "i" || e.key === "I") setStrategy("ids");
+  else if (e.key === "s" || e.key === "S") setMode(mode === "solution" ? "search" : "solution", true);
   else if (e.key === "t" || e.key === "T") openTree();
   else if (e.key === "c" || e.key === "C") openCompare();
 }
@@ -210,6 +219,7 @@ async function select(key) {
   pause();
   current = key;
   data = null;                                    // the Big-O panel waits for the new run
+  switchMode("search");
   document.body.dataset.problem = key;
   for (const b of $("tabs").querySelectorAll("button")) b.classList.toggle("on", b.dataset.k === key);
   moveInk();
@@ -290,15 +300,35 @@ function bigO() {
     el("h4", {}, "Variables"), legend, table];
 }
 
-function fitModel(body) {                        // shrink text and formulas together until the card fits
-  let size = 12.5;
-  for (;;) {
+const MODEL_FONT = [9, 17];                     // smallest and largest text (px); a wide card allows width / 13
+
+// The largest text (and formulas) that fits the card: fills the card, and nothing is ever clipped,
+// in height or in width. Binary search to 0.25 px; only a very small screen falls back to scrolling.
+function fitModel(body) {
+  body.classList.remove("overflowing");
+  if (getComputedStyle(body).overflow === "visible") {      // narrow screens: the card grows with its text
+    body.style.fontSize = "13.5px";
+    fitFormulas(body, 16);
+    return;
+  }
+  const fits = (size, slack = 2) => {            // exact positions: scrollHeight is rounded to whole pixels
     body.style.fontSize = `${size}px`;
     fitFormulas(body, Math.round(size * 1.2));
-    if (size <= 10.5 || body.scrollHeight <= body.clientHeight) break;
-    size -= 0.5;
+    const box = body.getBoundingClientRect();
+    const scale = box.height / body.offsetHeight || 1;      // the card may still be scaled by its entrance animation
+    const rects = [...body.children].map((c) => c.getBoundingClientRect());
+    const bottom = Math.max(0, ...rects.map((r) => r.bottom - box.top)) / scale;
+    const right = Math.max(0, ...rects.map((r) => r.right - box.left)) / scale;
+    return bottom <= body.clientHeight - slack && right <= box.width / scale + 0.01 && body.scrollWidth <= body.clientWidth;
+  };
+  let [lo, hi] = MODEL_FONT;
+  hi = Math.max(hi, body.clientWidth / 13);                 // bigger card (big screen): larger text may fill it
+  if (fits(hi)) return;
+  while (hi - lo > 0.25) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) lo = mid; else hi = mid;
   }
-  body.classList.toggle("overflowing", body.scrollHeight > body.clientHeight + 1);
+  if (!fits(lo) && !fits(lo, 0)) body.classList.add("overflowing");   // smallest text, still too much: scroll
 }
 
 function paramText(p, v) {
@@ -377,12 +407,61 @@ function setStrategy(s) {
 
 function loadStrategy() {
   pause();
-  const r = data[strategy];
-  $("step").max = r.steps.length - 1;
-  $("step").value = 0;
+  if (!data[strategy].solution) {                // this strategy found no solution to play
+    switchMode("search");
+  }
+  searchStep = 0;
   renderGoal();
   drawChart();
-  show(0);
+  setMode(mode);
+}
+
+// Solution mode replays the path root -> goal instead of the search: the same controls, with one
+// step per move, starting from the initial state.
+function setMode(m, autoplay = false) {
+  if (!data) return;
+  const r = data[strategy];
+  if (m === "solution" && !r.solution) return;
+  pause();
+  if (mode === "search" && m === "solution") searchStep = +$("step").value;
+  switchMode(m);
+  solSteps = m === "solution" ? solutionSteps(r) : null;
+  for (const b of $("mode").querySelectorAll("button")) b.classList.toggle("on", b.dataset.m === m);
+  $("stage").classList.toggle("sol", m === "solution");
+  $("step").max = stepsNow().length - 1;
+  $("step").value = m === "solution" ? 0 : Math.min(searchStep, +$("step").max);
+  show(+$("step").value);
+  if (autoplay && m === "solution") play();
+}
+
+function switchMode(m) {                         // each mode keeps its own playback speed
+  if (m !== mode) {
+    speeds[mode] = +$("speed").value;
+    $("speed").value = speeds[m];
+  }
+  mode = m;
+  $("speed").oninput();
+}
+
+function solutionSteps(r) {                      // the solution path as replay steps: initial state -> goal
+  const sol = r.solution, last = sol.length - 1;
+  return sol.map((s, i) => ({
+    ...s, id: `s${i}`, parent: i ? `s${i - 1}` : null, depth: i, status: i === last ? "goal" : "expanded",
+    children: i < last ? [[`s${i + 1}`, sol[i + 1].action]] : [], pruned: 0, repeated: 0, frontier: last - i,
+    next: sol.slice(i + 1, i + 9).map((n, k) => ({ id: `s${i + 1 + k}`, depth: i + 1 + k, action: n.action })),
+    ...(i === last ? { path: r.goal.path } : {}),
+  }));
+}
+
+function updateSolutionButtons() {
+  const r = data[strategy];
+  const why = r.solution ? "Play the solution from the initial state (S)"
+    : r.goal ? `The solution has ${fmt(r.goal.depth)} moves: too long to play back` : `${NAME[strategy]} found no solution`;
+  for (const b of [$("mode").querySelector('[data-m="solution"]'), $("sol-play")]) {
+    b.disabled = !r.solution;
+    b.title = why;
+  }
+  $("sol-play").hidden = !r.goal;
 }
 
 // ------------------------------------------------------------------ playback
@@ -436,24 +515,45 @@ function jumpTo(i) {
 }
 
 // ------------------------------------------------------------------ one step
-const currentStep = () => data && data[strategy].steps[+$("step").value];
+const stepsNow = () => (mode === "solution" ? solSteps : data[strategy].steps);
+const currentStep = () => data && stepsNow()[+$("step").value];
+
+function treeSteps(i, span) {                    // a long solution path: only its end is drawn
+  if (mode !== "solution" || i <= span) return [stepsNow(), i];
+  return [solSteps.slice(i - span, i + 1), span];
+}
+
+function playedPath(path, i) {                   // a few moves around move i, the move just played in bold
+  const lo = Math.max(1, i - 2), hi = Math.min(path.length, i + 4);
+  const parts = [lo > 1 ? " … " : " "];
+  for (let k = lo; k <= hi; k++) {
+    parts.push(el("span", { class: k < i ? "done" : k === i ? "now" : "" }, path[k - 1]));
+    if (k < hi) parts.push(" → ");
+  }
+  if (hi < path.length) parts.push(" …");
+  return parts;
+}
 
 function show(i) {
   const r = data[strategy];
-  const step = r.steps[i];
+  const sol = mode === "solution";
+  const steps = stepsNow();
+  const step = steps[i];
   paint($("step"));
-  $("step-val").textContent = `${i + 1} / ${r.steps.length}${r.stats.expanded > r.steps.length ? ` of ${short(r.stats.expanded)}` : ""}`;
+  $("step-val").textContent = sol ? `move ${fmt(i)} / ${fmt(steps.length - 1)}`
+    : `${i + 1} / ${r.steps.length}${r.stats.expanded > r.steps.length ? ` of ${short(r.stats.expanded)}` : ""}`;
   draw($("state-view"), step.view, step.action, false);
 
   const badge = $("badge");
   const solved = step.status === "goal";
-  badge.className = `badge ${{ goal: "goal", "dead end": "dead", cutoff: "cut" }[step.status] || ""}`;
-  badge.textContent = solved ? "✓ solution" : step.status;
+  badge.className = `badge ${sol && !solved ? "move" : { goal: "goal", "dead end": "dead", cutoff: "cut" }[step.status] || ""}`;
+  badge.textContent = solved ? "✓ solution" : sol ? (i ? `move ${fmt(i)}` : "initial state") : step.status;
   const path = solved ? step.path ?? r.goal.path : [];          // root -> goal in the tree = the solution
-  $("solution").replaceChildren(...(!solved ? [] : path.length
+  $("solution").replaceChildren(...(sol && !solved ? [el("b", {}, `${fmt(steps.length - 1)} moves:`), ...playedPath(r.goal.path, i)]
+    : !solved ? [] : path.length
     ? [el("b", {}, `path root → goal, ${path.length} action${path.length === 1 ? "" : "s"}:`), ` ${path.join(" → ")}`]
     : [el("b", {}, "the initial state is already a goal")]));
-  $("solution").title = solved ? `Solution = the path from the root to the goal in the search tree:\n${["root", ...path].join(" → ")}` : "";
+  $("solution").title = solved || sol ? `Solution = the path from the root to the goal in the search tree:\n${["root", ...r.goal.path].join(" → ")}` : "";
   $("stage").classList.remove("reached");                  // glow when the goal is reached
   if (step.status === "goal") { void $("stage").offsetWidth; $("stage").classList.add("reached"); }
 
@@ -461,30 +561,36 @@ function show(i) {
   $("repr").textContent = step.repr;
   $("step-info").replaceChildren(
     ...(step.limit !== undefined ? ["iteration ", el("b", {}, `L = ${step.limit}`), " · "] : []),
-    "node ", el("b", {}, `#${step.id}`), " · depth ", el("b", {}, `${step.depth}`),
-    " · reached by ", el("b", {}, step.action ?? "(root)"),
+    ...(sol ? ["solution · move ", el("b", {}, `${fmt(i)} of ${fmt(steps.length - 1)}`)] : ["node ", el("b", {}, `#${step.id}`)]),
+    " · depth ", el("b", {}, `${step.depth}`),
+    " · reached by ", el("b", {}, step.action ?? (sol ? "(initial state)" : "(root)")),
     " · eval ", el("b", { title: models[current].eval_label }, `${step.eval}`), ` (${models[current].eval_label})`);
 
-  const [kind, full] = strategy === "bfs" ? ["FIFO queue", "collections.deque used as a FIFO queue; the front is expanded next"]
+  const [kind, full] = sol ? ["next moves", "the moves of the solution still to play, in order (1 = next)"]
+    : strategy === "bfs" ? ["FIFO queue", "collections.deque used as a FIFO queue; the front is expanded next"]
     : strategy === "dfs" ? ["LIFO stack", "Python list used as a LIFO stack; the top is expanded next"]
     : [`stack, L = ${step.limit}`, `LIFO stack with depth limit L = ${step.limit}; the top is expanded next`];
-  $("frontier-title").textContent = `Frontier · ${kind}`;
+  $("frontier-title").textContent = `${sol ? "Solution" : "Frontier"} · ${kind}`;
   $("frontier-title").title = full;
   $("frontier-count").textContent = fmt(step.frontier);
   $("frontier").replaceChildren(...step.next.map((n, k) =>
     el("span", { class: `chip${k === 0 ? " first" : ""}`, style: `--k:${k}` }, el("i", {}, `${k + 1}· d${n.depth} `), n.action)));
-  if (!step.next.length) $("frontier").append(el("span", { class: "empty" }, "empty — nothing left to expand"));
+  if (!step.next.length) {
+    $("frontier").append(el("span", { class: "empty" }, sol ? "goal reached — every move of the solution was played"
+                                                              : "empty — nothing left to expand"));
+  }
 
-  $("tree-note").textContent = step.limit !== undefined ? `· iteration L = ${step.limit}` : "";
-  tree.render(r.steps, i, `${runSeq}|${strategy}`);
+  $("tree-note").textContent = sol ? "· solution path from the initial state"
+    : step.limit !== undefined ? `· iteration L = ${step.limit}` : "";
+  tree.render(...treeSteps(i, 40), `${runSeq}|${strategy}|${mode}`);
   if ($("overlay").classList.contains("on") && overlayMode === "graph" && !$("overlay").classList.contains("textonly")) {
-    bigTree.render(r.steps, i, `${runSeq}|${strategy}`);
+    bigTree.render(...treeSteps(i, 120), `${runSeq}|${strategy}|${mode}`);
   }
   moveCursor(i);
 }
 
 function treeText(i) {                           // the same steps as the graph: every recorded step up to i
-  let steps = data[strategy].steps.slice(0, i + 1);
+  let steps = stepsNow().slice(0, i + 1);
   const limit = steps[steps.length - 1].limit;
   if (limit !== undefined) steps = steps.filter((s) => s.limit === limit);   // IDDFS: current iteration only
   const ids = new Set(steps.map((s) => s.id));
@@ -583,14 +689,14 @@ function openTree() {                            // large search tree: graph or 
   pause();
   const i = +$("step").value;
   const s = currentStep();
-  $("overlay-title").textContent = s && s.limit !== undefined
-    ? `Search tree · ${NAME[strategy]} iteration L = ${s.limit}` : `Search tree · ${NAME[strategy]} · step ${i + 1}`;
+  $("overlay-title").textContent = mode === "solution" ? `Solution path · ${NAME[strategy]} · move ${fmt(i)}`
+    : s && s.limit !== undefined ? `Search tree · ${NAME[strategy]} iteration L = ${s.limit}` : `Search tree · ${NAME[strategy]} · step ${i + 1}`;
   for (const b of $("overlay-mode").querySelectorAll("button")) b.classList.toggle("on", b.dataset.m === overlayMode);
   $("overlay").classList.remove("textonly");
   $("overlay").classList.add("on");
   $("overlay").querySelector(".sheet").className = `sheet ${overlayMode === "graph" ? "graph" : ""}`;
   if (overlayMode === "graph") {
-    setTimeout(() => { bigTree.setFollow(false); bigTree.render(data[strategy].steps, i, `big|${runSeq}|${strategy}|${i}`, { fit: true }); }, 30);
+    setTimeout(() => { bigTree.setFollow(false); bigTree.render(...treeSteps(i, 120), `big|${runSeq}|${strategy}|${mode}|${i}`, { fit: true }); }, 30);
   } else {
     $("overlay-body").textContent = treeText(i);
   }
@@ -607,6 +713,7 @@ function renderGoal() {
     ? [stat(fmt(s.iterations), "iterations", "", `nodes per iteration: ${s.per_iteration.join(" ")}`)] : [];
   $("goal-who").textContent = `· ${NAME[strategy]}`;
   $("goal-who").className = `who ${strategy}`;
+  updateSolutionButtons();
   if (r.goal) {
     $("goal-stats").replaceChildren(stat(fmt(r.goal.depth), "depth"),
       stat(fmt(s.expanded), "visited"), stat(`${r.goal.eval}`, "eval", "", models[current].eval_label), ...iterations);
@@ -679,6 +786,7 @@ function moveCursor(i) {
   const svg = $("chart");
   const cursor = $("cursor");
   if (!cursor) return;
+  cursor.style.display = mode === "solution" ? "none" : "";     // the chart is about the search
   const isGoalTail = r.goal && i === r.steps.length - 1;
   const x = (300 * (isGoalTail ? r.stats.expanded : i + 1)) / +svg.dataset.maxX;
   cursor.setAttribute("x1", x);

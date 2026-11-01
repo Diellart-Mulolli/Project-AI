@@ -14,7 +14,8 @@ class SudokuModel(Model):
     HARD = ["All-different in every row", "All-different in every column",
             "All-different in every 3×3 box", "The given clues never change"]
     SOFT = ["None: a Sudoku has only hard constraints — a grid is either valid or not."]
-    OBJECTIVE_TEX = [r"f(G) = \sum_{u \in U} (9 - |D_u|), \quad f(G) = 0 \Leftrightarrow \text{solved}"]
+    OBJECTIVE_TEX = [r"f(G) = \sum_{u \in U} (9 - |D_u|)",
+                     r"f(G) = 0 \;\Leftrightarrow\; G \text{ is solved}"]
     OBJECTIVE = "U = the 27 units (9 rows, 9 columns, 9 boxes); D_u = the set of different digits in unit u."
     EVALUATION_TEX = [r"\mathrm{eval}(G) = E(G) + \sum_{u \in U} (F_u - |D_u|)"]
     EVALUATION = ("E(G) = empty cells, F_u = filled cells of unit u: empty cells plus repeated digits, "

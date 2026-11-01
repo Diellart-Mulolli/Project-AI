@@ -28,6 +28,7 @@ from itertools import count
 PREVIEW = 8          # frontier entries sent with each recorded step
 SERIES_POINTS = 300  # points of the frontier-size curve sent to the browser
 REPR_CHARS = 400     # length of the raw Python repr sent for a state
+SOLUTION_LIMIT = 30_000  # longest solution path sent whole, for playing it from the initial state
 FRONTIER_TYPE = {"bfs": "collections.deque (FIFO queue)", "dfs": "list (LIFO stack)",
                  "ids": "list (LIFO stack) + depth limit"}
 
@@ -139,6 +140,18 @@ class Trace:
         points.add(n - 1)
         return sorted(points)
 
+    def solution(self, goal):
+        """The states on the path root -> goal, so the solution can be played from the initial
+        state: [(step, (state, depth))], or None without a goal or for a path over SOLUTION_LIMIT."""
+        if goal is None or goal.depth > SOLUTION_LIMIT:
+            return None
+        nodes = []
+        while goal:
+            nodes.append(goal)
+            goal = goal.parent
+        return [({"action": n.action, "view": self.problem.view(n.state), "repr": short_repr(n.state),
+                  "type": type_name(n.state)}, (n.state, n.depth)) for n in reversed(nodes)]
+
     def result(self, strategy, goal, exhausted, **extra):
         stats = self.stats
         stats["time_ms"] = round((time.perf_counter() - self.start) * 1000, 1)
@@ -146,6 +159,7 @@ class Trace:
         stats["exhausted"] = exhausted                         # whole space searched, no goal
         stats["solution_depth"] = goal.depth if goal else None
         stats.update(extra)
+        solution = self.solution(goal)
         return {
             "strategy": strategy,
             "frontier_type": FRONTIER_TYPE[strategy],
@@ -156,7 +170,9 @@ class Trace:
                 "id": goal.id, "depth": goal.depth, "path": goal.path(), "view": self.problem.view(goal.state),
                 "repr": short_repr(goal.state), "type": type_name(goal.state),
             },
+            "solution": [step for step, _ in solution] if solution else None,
             "_states": self.states + ([(goal.state, goal.depth)] if goal else []),
+            "_solution_states": [state for _, state in solution] if solution else [],
         }
 
 
@@ -243,9 +259,12 @@ def _iterative_deepening(problem, node_budget, record, frontier_limit):
 
 
 def add_evaluations(problem, result):
-    """After the search: attach the evaluation value of every recorded state (for display only)."""
+    """After the search: attach the evaluation value of every recorded state and of every state
+    on the solution path (for display only)."""
     states = result.pop("_states")
     for step, (state, depth) in zip(result["steps"], states):
+        step["eval"] = problem.evaluate(state, depth)
+    for step, (state, depth) in zip(result["solution"] or [], result.pop("_solution_states")):
         step["eval"] = problem.evaluate(state, depth)
     if result["goal"]:
         state, depth = states[-1]
