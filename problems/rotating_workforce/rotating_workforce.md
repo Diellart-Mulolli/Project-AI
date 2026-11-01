@@ -4,9 +4,9 @@ A scheduling problem solved as a search: its search tree is drawn by the shared 
 see [search/search.md](../../search/search.md).
 
 ```bash
-python problems/rotating_workforce/rotating_workforce.py                        # solution-path tree
-python problems/rotating_workforce/rotating_workforce.py --tree full --depth 2   # full tree for 2 days
-python problems/rotating_workforce/rotating_workforce.py --export               # diagrams/*.mmd and .dot
+python3 problems/rotating_workforce/rotating_workforce.py                       # solution-path tree
+python3 problems/rotating_workforce/rotating_workforce.py --tree full --depth 2  # full tree for 2 days
+python3 problems/rotating_workforce/rotating_workforce.py --export              # diagrams/*.mmd and .dot
 ```
 
 ## The problem

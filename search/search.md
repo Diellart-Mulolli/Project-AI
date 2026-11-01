@@ -11,13 +11,13 @@ Every problem in [problems/](../problems) is solved and drawn with the same smal
 | [complexity.py](complexity.py) | worst-case visited nodes and memory of BFS, DFS and IDDFS (exact big-integer counts); prints the table for every problem |
 
 ```bash
-python search/draw_trees.py                        # the three trees, as ASCII
-python search/draw_trees.py puzzle --depth 3       # 8-puzzle tree down to depth 3
-python search/draw_trees.py mc --repeated path     # cycle check on the path instead of graph search
-python search/draw_trees.py puzzle --repeated none # plain tree search (repeated states expanded)
-python search/draw_trees.py rws --tree full --depth 2
-python search/draw_trees.py all --export           # problems/<name>/diagrams/<name>.mmd and .dot
-python search/complexity.py                        # worst-case table for the default instance of every problem
+python3 search/draw_trees.py                       # the three trees, as ASCII
+python3 search/draw_trees.py puzzle --depth 3      # 8-puzzle tree down to depth 3
+python3 search/draw_trees.py mc --repeated path    # cycle check on the path instead of graph search
+python3 search/draw_trees.py puzzle --repeated none # plain tree search (repeated states expanded)
+python3 search/draw_trees.py rws --tree full --depth 2
+python3 search/draw_trees.py all --export          # problems/<name>/diagrams/<name>.mmd and .dot
+python3 search/complexity.py                       # worst-case table for the default instance of every problem
 ```
 
 ## The problem interface
@@ -89,5 +89,5 @@ and dashed, repeated states grey and dashed.
 - `[repeated]` = repeated state
 - `...` = depth limit reached
 
-The browser UI (`python ui/app.py`) draws the same trees live, step by step, for every problem
+The browser UI (`python3 ui/app.py`) draws the same trees live, step by step, for every problem
 and all three strategies.

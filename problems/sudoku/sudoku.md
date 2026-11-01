@@ -4,10 +4,10 @@ The program solves Sudoku puzzles at three levels, **Easy**, **Medium** and **Ha
 (two built-in puzzles per level in [puzzles.py](puzzles.py)), or any puzzle you give it.
 
 ```bash
-python problems/sudoku/sudoku.py                     # every built-in puzzle
-python problems/sudoku/sudoku.py hard                # one level: easy | medium | hard
-python problems/sudoku/sudoku.py easy --levels       # also print the number of nodes on every BFS level
-python problems/sudoku/sudoku.py --puzzle 003020600900305001001806400008102900700000008006708200002609500800203009005010300
+python3 problems/sudoku/sudoku.py                    # every built-in puzzle
+python3 problems/sudoku/sudoku.py hard               # one level: easy | medium | hard
+python3 problems/sudoku/sudoku.py easy --levels      # also print the number of nodes on every BFS level
+python3 problems/sudoku/sudoku.py --puzzle 003020600900305001001806400008102900700000008006708200002609500800203009005010300
 ```
 
 ## Model and representation

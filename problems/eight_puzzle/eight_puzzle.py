@@ -1,8 +1,8 @@
 """The 8-puzzle as a search problem (details in eight_puzzle.md).
 
-    python problems/eight_puzzle/eight_puzzle.py                     # search tree to depth 4, as ASCII
-    python problems/eight_puzzle/eight_puzzle.py --depth 3 --repeated none
-    python problems/eight_puzzle/eight_puzzle.py --export            # diagrams/eight_puzzle.mmd and .dot
+    python3 problems/eight_puzzle/eight_puzzle.py                    # search tree to depth 4, as ASCII
+    python3 problems/eight_puzzle/eight_puzzle.py --depth 3 --repeated none
+    python3 problems/eight_puzzle/eight_puzzle.py --export           # diagrams/eight_puzzle.mmd and .dot
 """
 import os
 import sys

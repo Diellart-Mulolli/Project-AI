@@ -1,4 +1,4 @@
-"""Checks for the search engine, the problem models and the UI server.  Run: python -m unittest discover tests -v"""
+"""Checks for the search engine, the problem models and the UI server.  Run: python3 -m unittest discover tests -v"""
 import os
 import sys
 import unittest

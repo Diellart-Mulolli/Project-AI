@@ -23,10 +23,10 @@ assignment (the empty cells left in the row must still have a legal value), so d
 branches are cut as early as possible.
 
 Usage
-  python problems/latin_square/latin_square.py 5                      # IDDFS and backtracking for n = 5
-  python problems/latin_square/latin_square.py 6 --method iddfs       # only IDDFS
-  python problems/latin_square/latin_square.py 20 --method backtracking
-  python problems/latin_square/latin_square.py 5 --landscape
+  python3 problems/latin_square/latin_square.py 5                     # IDDFS and backtracking for n = 5
+  python3 problems/latin_square/latin_square.py 6 --method iddfs      # only IDDFS
+  python3 problems/latin_square/latin_square.py 20 --method backtracking
+  python3 problems/latin_square/latin_square.py 5 --landscape
 """
 import argparse
 import math

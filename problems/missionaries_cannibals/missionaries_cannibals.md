@@ -4,9 +4,9 @@ A path problem: its search tree is drawn by the shared tree builder, see
 [search/search.md](../../search/search.md).
 
 ```bash
-python problems/missionaries_cannibals/missionaries_cannibals.py                  # complete search tree
-python problems/missionaries_cannibals/missionaries_cannibals.py --repeated path  # cycle check only
-python problems/missionaries_cannibals/missionaries_cannibals.py --export         # diagrams/*.mmd and .dot
+python3 problems/missionaries_cannibals/missionaries_cannibals.py                 # complete search tree
+python3 problems/missionaries_cannibals/missionaries_cannibals.py --repeated path # cycle check only
+python3 problems/missionaries_cannibals/missionaries_cannibals.py --export        # diagrams/*.mmd and .dot
 ```
 
 ## The problem

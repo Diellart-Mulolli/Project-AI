@@ -1,4 +1,4 @@
-"""Checks for the problem solvers and the search trees.  Run: python -m unittest discover tests -v"""
+"""Checks for the problem solvers and the search trees.  Run: python3 -m unittest discover tests -v"""
 import os
 import sys
 import unittest

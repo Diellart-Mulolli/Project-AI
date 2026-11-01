@@ -1,8 +1,8 @@
 """Missionaries and Cannibals as a search problem (details in missionaries_cannibals.md).
 
-    python problems/missionaries_cannibals/missionaries_cannibals.py                  # complete search tree
-    python problems/missionaries_cannibals/missionaries_cannibals.py --repeated path  # cycle check only
-    python problems/missionaries_cannibals/missionaries_cannibals.py --export         # diagrams/*.mmd and .dot
+    python3 problems/missionaries_cannibals/missionaries_cannibals.py                 # complete search tree
+    python3 problems/missionaries_cannibals/missionaries_cannibals.py --repeated path # cycle check only
+    python3 problems/missionaries_cannibals/missionaries_cannibals.py --export        # diagrams/*.mmd and .dot
 """
 import os
 import sys

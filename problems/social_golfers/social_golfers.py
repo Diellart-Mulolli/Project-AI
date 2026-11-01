@@ -27,10 +27,10 @@ Pruning (forward checking): when a group is closed, every golfer still unplaced 
 that week must have at least p-1 unplaced golfers he has not met; otherwise backtrack.
 
 Usage
-  python problems/social_golfers/social_golfers.py                  # how many weeks for 32 = 8 x 4 ?
-  python problems/social_golfers/social_golfers.py --weeks 6        # schedule exactly 6 weeks
-  python problems/social_golfers/social_golfers.py -g 4 -p 4        # another instance (16 golfers, 4 groups of 4)
-  python problems/social_golfers/social_golfers.py --landscape      # size of the search space
+  python3 problems/social_golfers/social_golfers.py                 # how many weeks for 32 = 8 x 4 ?
+  python3 problems/social_golfers/social_golfers.py --weeks 6       # schedule exactly 6 weeks
+  python3 problems/social_golfers/social_golfers.py -g 4 -p 4       # another instance (16 golfers, 4 groups of 4)
+  python3 problems/social_golfers/social_golfers.py --landscape     # size of the search space
 """
 import argparse
 import math

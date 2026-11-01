@@ -7,12 +7,12 @@ Two kinds of tree are built:
   path : only the nodes on the solution path are expanded, with all their children
          (shows the branching and the pruned branches at every level)
 
-Usage (each problem file also draws its own tree, e.g. python problems/eight_puzzle/eight_puzzle.py)
-  python search/draw_trees.py                      # all three problems, ASCII trees
-  python search/draw_trees.py puzzle --depth 3
-  python search/draw_trees.py mc --repeated path   # cycle check only, instead of graph search
-  python search/draw_trees.py rws --tree full --depth 2
-  python search/draw_trees.py all --export         # problems/<name>/diagrams/<name>.mmd and .dot
+Usage (each problem file also draws its own tree, e.g. python3 problems/eight_puzzle/eight_puzzle.py)
+  python3 search/draw_trees.py                     # all three problems, ASCII trees
+  python3 search/draw_trees.py puzzle --depth 3
+  python3 search/draw_trees.py mc --repeated path  # cycle check only, instead of graph search
+  python3 search/draw_trees.py rws --tree full --depth 2
+  python3 search/draw_trees.py all --export        # problems/<name>/diagrams/<name>.mmd and .dot
 """
 import argparse
 import os

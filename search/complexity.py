@@ -8,7 +8,7 @@ case (the goal is the last node of its level):
     DFS  visits 1 + b + b^2 + ... + b^m             = (b^(m+1) - 1) / (b - 1)   memory O(b*m)
     IDDFS visits (d+1)*1 + d*b + (d-1)*b^2 + ... + 1*b^d                        memory O(b*d)
 
-    python search/complexity.py      # table for the default instance of every problem
+    python3 search/complexity.py     # table for the default instance of every problem
 """
 import math
 import os

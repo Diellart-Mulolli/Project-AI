@@ -21,10 +21,10 @@ whose next empty cell has no legal digit is a dead end: that branch is abandoned
 solutions lie on the last level, BFS also proves whether the solution is unique.
 
 Usage
-  python problems/sudoku/sudoku.py                    # solve every built-in puzzle (easy, medium, hard)
-  python problems/sudoku/sudoku.py hard               # only one level
-  python problems/sudoku/sudoku.py --puzzle 0030206009...   # your own puzzle (81 chars, 0 or . = empty)
-  python problems/sudoku/sudoku.py medium --levels    # also print how many nodes each BFS level has
+  python3 problems/sudoku/sudoku.py                   # solve every built-in puzzle (easy, medium, hard)
+  python3 problems/sudoku/sudoku.py hard              # only one level
+  python3 problems/sudoku/sudoku.py --puzzle 0030206009...  # your own puzzle (81 chars, 0 or . = empty)
+  python3 problems/sudoku/sudoku.py medium --levels   # also print how many nodes each BFS level has
 """
 import argparse
 import math

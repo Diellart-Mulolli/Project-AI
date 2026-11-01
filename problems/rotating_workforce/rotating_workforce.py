@@ -1,8 +1,8 @@
 """Rotating Workforce Scheduling as a search problem (details in rotating_workforce.md).
 
-    python problems/rotating_workforce/rotating_workforce.py                       # solution-path tree
-    python problems/rotating_workforce/rotating_workforce.py --tree full --depth 2  # full tree, 2 days
-    python problems/rotating_workforce/rotating_workforce.py --export              # diagrams/*.mmd and .dot
+    python3 problems/rotating_workforce/rotating_workforce.py                      # solution-path tree
+    python3 problems/rotating_workforce/rotating_workforce.py --tree full --depth 2 # full tree, 2 days
+    python3 problems/rotating_workforce/rotating_workforce.py --export             # diagrams/*.mmd and .dot
 """
 import os
 import sys

@@ -3,7 +3,7 @@
 This page covers the learning outcomes of *Zgjidhja e problemeve: Konceptet themelore* and
 *Teknikat e painformuara* ([course README](https://github.com/adrianymeri/Artificial-Intelligence-2026/blob/main/README.md)),
 applied to the six problems of this project. All numbers come from the code:
-`python search/complexity.py` prints the worst-case table, and the UI (`python ui/app.py`) shows the
+`python3 search/complexity.py` prints the worst-case table, and the UI (`python3 ui/app.py`) shows the
 same data live in its **Big-O**, **Rules** and **f(x)** panels.
 
 ---

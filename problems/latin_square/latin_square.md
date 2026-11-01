@@ -4,10 +4,10 @@ Given `n`, print an `n × n` matrix of the numbers `1..n` in which every number 
 once in every row and every column.
 
 ```bash
-python problems/latin_square/latin_square.py 5                       # IDDFS and backtracking
-python problems/latin_square/latin_square.py 6 --method iddfs
-python problems/latin_square/latin_square.py 20 --method backtracking
-python problems/latin_square/latin_square.py 5 --landscape
+python3 problems/latin_square/latin_square.py 5                      # IDDFS and backtracking
+python3 problems/latin_square/latin_square.py 6 --method iddfs
+python3 problems/latin_square/latin_square.py 20 --method backtracking
+python3 problems/latin_square/latin_square.py 5 --landscape
 ```
 
 ```
