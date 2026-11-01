@@ -23,6 +23,7 @@
       <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>one step back / forward</td></tr>
       <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>first / last step</td></tr>
       <tr><td><kbd>B</kbd> <kbd>D</kbd> <kbd>I</kbd></td><td>show BFS / DFS / IDDFS</td></tr>
+      <tr><td><kbd>S</kbd></td><td>play the solution from the initial state / back to the search</td></tr>
       <tr><td><kbd>T</kbd></td><td>open the large search tree</td></tr>
       <tr><td><kbd>C</kbd></td><td>open the full BFS vs DFS vs IDDFS comparison</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>close a pop-up</td></tr>
@@ -57,7 +58,10 @@
   <section class="col">
     <div class="card stage" id="stage" style="--i:2">
       <div class="stage-head">
-        <h2>Search</h2>
+        <div class="seg-mini mode" id="mode" role="group" aria-label="What to replay">
+          <button data-m="search" class="on" title="Replay the search node by node, in the order the strategy visits them">Search</button>
+          <button data-m="solution" title="Play the solution path from the initial state to the goal (S)">Solution</button>
+        </div>
         <span id="badge" class="badge">—</span>
         <span id="solution" class="solution"></span>
         <div class="toggle" id="strategy" data-s="bfs" title="BFS = breadth-first, DFS = depth-first, IDDFS = iterative deepening depth-first">
@@ -114,7 +118,8 @@
   <!-- right: goal and comparison -->
   <section class="col">
     <div class="card goal-card" style="--i:3">
-      <h2>Goal state <span id="goal-who" class="who"></span></h2>
+      <h2 class="row"><span>Goal state <span id="goal-who" class="who"></span></span>
+        <button id="sol-play" class="mini-btn" title="Play the solution from the initial state (S)">▶ play solution</button></h2>
       <div id="goal-view" class="view mini"></div>
       <div id="goal-stats" class="stats"></div>
     </div>

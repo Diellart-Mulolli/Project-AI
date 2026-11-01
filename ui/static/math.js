@@ -11,6 +11,12 @@ const TEX_SYMBOLS = {
   "\\exists": "∃", "\\subseteq": "⊆", "\\cup": "∪", "\\cap": "∩", "\\approx": "≈",
 };
 const TEX_SPACES = { "\\quad": "1em", "\\qquad": "2em", "\\;": "0.28em", "\\,": "0.17em", "\\ ": "0.25em" };
+// Brackets and bars keep their normal size and sit right next to what they enclose. As stretchy
+// MathML fences they would grow to the tallest thing on the line (e.g. min with a limit under it).
+const TEX_FENCES = new Set(["(", ")", "[", "]", "|", "\\{", "\\}", "\\lfloor", "\\rfloor"]);
+// Symbols that are variables or values, not operators: no operator spacing around them.
+const TEX_IDENTIFIERS = new Set(["\\pi", "\\infty"]);
+const fence = (c) => `<mo stretchy="false" lspace="0" rspace="0">${c}</mo>`;
 
 function texToMathML(tex, display = true) {
   let i = 0;
@@ -57,6 +63,8 @@ function texToMathML(tex, display = true) {
       if (name === "\\mathrm") return { xml: `<mi mathvariant="normal">${esc(rawGroup())}</mi>` };
       if (name === "\\max" || name === "\\min") return { xml: `<mi mathvariant="normal">${name.slice(1)}</mi>`, big: true };
       if (name === "\\sum" || name === "\\prod") return { xml: `<mo largeop="true" movablelimits="false">${TEX_SYMBOLS[name]}</mo>`, big: true };
+      if (TEX_FENCES.has(name)) return { xml: fence(TEX_SYMBOLS[name]) };
+      if (TEX_IDENTIFIERS.has(name)) return { xml: `<mi>${TEX_SYMBOLS[name]}</mi>` };
       if (name in TEX_SYMBOLS) return { xml: `<mo>${esc(TEX_SYMBOLS[name])}</mo>` };
       return { xml: `<mi>${esc(name.slice(1))}</mi>` };
     }
@@ -70,6 +78,7 @@ function texToMathML(tex, display = true) {
       return { xml: `<mn>${number}</mn>` };
     }
     if (c === "-") return { xml: "<mo>−</mo>" };
+    if (TEX_FENCES.has(c)) return { xml: fence(esc(c)) };
     return { xml: `<mo>${esc(c)}</mo>` };
   }
 
@@ -109,10 +118,27 @@ function formula(tex, compact = false) {
   return box;
 }
 
+// A centred formula that is too wide spills out on both sides, which scrollWidth does not report:
+// every piece of every line must lie inside the box's content area (0.5 px for rounding).
+function tooWide(box) {
+  const cs = getComputedStyle(box);
+  const r = box.getBoundingClientRect();
+  const scale = r.width / box.offsetWidth || 1;                         // a card may be mid-animation
+  const left = r.left + (box.clientLeft + parseFloat(cs.paddingLeft)) * scale - 0.5;
+  const right = r.left + (box.clientLeft + box.clientWidth - parseFloat(cs.paddingRight)) * scale + 0.5;
+  for (const line of box.querySelectorAll("math > mrow")) {
+    for (const piece of line.children) {
+      const p = piece.getBoundingClientRect();
+      if (p.width && (p.left < left || p.right > right)) return true;
+    }
+  }
+  return false;
+}
+
 function fitFormulas(root, start = 15) {
   for (const box of root.querySelectorAll(".formula-box")) {
     let size = start;
     box.style.fontSize = `${size}px`;
-    while (size > 9 && box.scrollWidth > box.clientWidth) box.style.fontSize = `${--size}px`;
+    while (size > 9 && tooWide(box)) box.style.fontSize = `${--size}px`;
   }
 }
