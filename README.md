@@ -51,21 +51,22 @@ current browser; its icons come from the Font Awesome CDN, and everything else w
 
 ## Running
 
-All commands run from the project root (`python -m problems.sudoku.sudoku` works too).
+All commands run from the project root (`python3 -m problems.sudoku.sudoku` works too). On Linux
+and macOS the command is `python3`; on Windows type `python` (or `py`) instead.
 
 ```bash
-python problems/social_golfers/social_golfers.py                   # how many weeks? (DFS)
-python problems/social_golfers/social_golfers.py --landscape
-python problems/sudoku/sudoku.py                                   # easy, medium and hard puzzles (BFS)
-python problems/sudoku/sudoku.py hard
-python problems/latin_square/latin_square.py 5                     # IDDFS and backtracking
-python problems/eight_puzzle/eight_puzzle.py                       # 8-puzzle search tree
-python problems/missionaries_cannibals/missionaries_cannibals.py   # missionaries and cannibals tree
-python problems/rotating_workforce/rotating_workforce.py           # rotating workforce tree
-python search/draw_trees.py all --export                           # the three trees as Mermaid / DOT files
-python search/complexity.py                                        # worst-case node counts of BFS, DFS and IDDFS
-python ui/app.py                                                   # the UI (http://127.0.0.1:8000)
-python -m unittest discover tests -v                               # all tests
+python3 problems/social_golfers/social_golfers.py                  # how many weeks? (DFS)
+python3 problems/social_golfers/social_golfers.py --landscape
+python3 problems/sudoku/sudoku.py                                  # easy, medium and hard puzzles (BFS)
+python3 problems/sudoku/sudoku.py hard
+python3 problems/latin_square/latin_square.py 5                    # IDDFS and backtracking
+python3 problems/eight_puzzle/eight_puzzle.py                      # 8-puzzle search tree
+python3 problems/missionaries_cannibals/missionaries_cannibals.py  # missionaries and cannibals tree
+python3 problems/rotating_workforce/rotating_workforce.py          # rotating workforce tree
+python3 search/draw_trees.py all --export                          # the three trees as Mermaid / DOT files
+python3 search/complexity.py                                       # worst-case node counts of BFS, DFS and IDDFS
+python3 ui/app.py                                                  # the UI (http://127.0.0.1:8000)
+python3 -m unittest discover tests -v                              # all tests
 ```
 
 ## Project structure
@@ -99,13 +100,13 @@ and IDDFS on any of them.
 
 ## UI
 
-`python ui/app.py` opens a page with one tab per problem: Social Golfers, Sudoku, Latin Square,
+`python3 ui/app.py` opens a page with one tab per problem: Social Golfers, Sudoku, Latin Square,
 8-Puzzle, Missionaries & Cannibals and Rotating Workforce. Each tab runs BFS, DFS and IDDFS on
 the chosen instance and replays any of them step by step.
 
 ```bash
-python ui/app.py                         # opens http://127.0.0.1:8000
-python ui/app.py --port 8080 --no-browser
+python3 ui/app.py                        # opens http://127.0.0.1:8000
+python3 ui/app.py --port 8080 --no-browser
 ```
 
 **The page.**

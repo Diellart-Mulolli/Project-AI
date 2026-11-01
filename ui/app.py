@@ -1,7 +1,7 @@
 """Small web UI for the uninformed-search problems (standard library only).
 
-    python ui/app.py               # starts http://127.0.0.1:8000 and opens the browser
-    python ui/app.py --port 8080 --no-browser
+    python3 ui/app.py              # starts http://127.0.0.1:8000 and opens the browser
+    python3 ui/app.py --port 8080 --no-browser
 
 The server restarts itself when a .py file of the project changes, so the page never talks
 to an outdated search engine.

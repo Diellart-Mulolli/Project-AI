@@ -5,10 +5,10 @@ play so that no two golfers play in the same group more than once?
 General form: schedule `n = g × p` golfers in `g` groups of `p` for `w` weeks.
 
 ```bash
-python problems/social_golfers/social_golfers.py                 # how many weeks can DFS schedule? (32 = 8 x 4)
-python problems/social_golfers/social_golfers.py --weeks 6       # exactly 6 weeks
-python problems/social_golfers/social_golfers.py -g 4 -p 4       # 16 golfers, 4 groups of 4
-python problems/social_golfers/social_golfers.py --landscape     # search-space size
+python3 problems/social_golfers/social_golfers.py                # how many weeks can DFS schedule? (32 = 8 x 4)
+python3 problems/social_golfers/social_golfers.py --weeks 6      # exactly 6 weeks
+python3 problems/social_golfers/social_golfers.py -g 4 -p 4      # 16 golfers, 4 groups of 4
+python3 problems/social_golfers/social_golfers.py --landscape    # search-space size
 ```
 
 ## Model and representation
@@ -45,7 +45,7 @@ f(S) = Σ_{i<j} max(0, meet_S(i, j) − 1)        meet_S(i, j) = weeks in which 
 
 ## Landscape
 
-Output of `python problems/social_golfers/social_golfers.py --landscape`:
+Output of `python3 problems/social_golfers/social_golfers.py --landscape`:
 
 | Representation | Size of the search space (W = 10) |
 |---|---|

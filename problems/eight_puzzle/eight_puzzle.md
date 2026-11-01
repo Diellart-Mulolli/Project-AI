@@ -4,9 +4,9 @@ A path problem: its search tree is drawn by the shared tree builder, see
 [search/search.md](../../search/search.md).
 
 ```bash
-python problems/eight_puzzle/eight_puzzle.py                        # search tree down to depth 4, as ASCII
-python problems/eight_puzzle/eight_puzzle.py --depth 3 --repeated none
-python problems/eight_puzzle/eight_puzzle.py --export               # diagrams/eight_puzzle.mmd and .dot
+python3 problems/eight_puzzle/eight_puzzle.py                       # search tree down to depth 4, as ASCII
+python3 problems/eight_puzzle/eight_puzzle.py --depth 3 --repeated none
+python3 problems/eight_puzzle/eight_puzzle.py --export              # diagrams/eight_puzzle.mmd and .dot
 ```
 
 ## The problem

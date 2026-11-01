@@ -1,1 +1,1 @@
-"""Browser UI: python ui/app.py"""
+"""Browser UI: python3 ui/app.py"""
