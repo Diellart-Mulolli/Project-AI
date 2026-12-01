@@ -26,6 +26,23 @@ class SocialGolfersTest(unittest.TestCase):
         schedule = sg.SocialGolfers(4, 4, 5).solve(time_limit=30)
         self.assertTrue(sg.is_valid(schedule, 4, 4))
 
+    def test_32_golfers_seven_weeks_with_restarts(self):
+        solver = sg.SocialGolfers(8, 4, 7)
+        schedule = solver.solve_restarts(cutoff=20_000, time_limit=60, seed=1)
+        self.assertEqual(len(schedule), 7)
+        self.assertTrue(sg.is_valid(schedule, 8, 4))
+        again = sg.SocialGolfers(8, 4, 7)
+        self.assertEqual(again.solve_restarts(cutoff=20_000, time_limit=60, seed=1), schedule)  # same seed
+        self.assertEqual((again.nodes, again.restarts), (solver.nodes, solver.restarts))
+
+    def test_restarts_still_prove_infeasibility(self):
+        """A run that ends before the cutoff has searched the whole tree."""
+        solver = sg.SocialGolfers(2, 3, 2)          # 6 golfers, 2 groups of 3: week 2 is impossible
+        self.assertEqual(solver.w_max, 2)                         # below the bound: the DFS has to show it
+        self.assertIsNone(solver.solve_restarts(cutoff=10_000, seed=1))
+        self.assertEqual(solver.restarts, 0)
+        self.assertGreater(solver.nodes, 1)
+
     def test_above_upper_bound(self):
         self.assertIsNone(sg.SocialGolfers(4, 4, 6).solve())      # (16-1)/(4-1) = 5
 

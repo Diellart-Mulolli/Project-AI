@@ -164,6 +164,15 @@ class TheoryTest(unittest.TestCase):
         self.assertEqual(rows[0]["time"], "61,035,156")
         self.assertIn("32", rows[1]["time"])
 
+    def test_search_space_sizes(self):
+        from search import search_space as ss
+        self.assertEqual(dict(ss.sat(100))["every true/false assignment: 2^n"], 2 ** 100)
+        self.assertEqual([v for _, v in ss.tsp(10)], [3_628_800, 181_440])
+        self.assertEqual([v for _, v in ss.queens(8)], [4_426_165_368, 16_777_216, 40_320])
+        self.assertEqual([v for _, v in ss.coloring(4, 2)], [16, 1 + 7])                # S(4,1) + S(4,2)
+        self.assertEqual([v for _, v in ss.sudoku(64)], [9 ** 81, 9 ** 64])
+        self.assertEqual(ss.duration(10 ** 9 * 30), "30 s")
+
     def test_evaluation_is_zero_at_the_goal(self):
         for key in ("sudoku", "latin", "golfers"):
             with self.subTest(problem=key):

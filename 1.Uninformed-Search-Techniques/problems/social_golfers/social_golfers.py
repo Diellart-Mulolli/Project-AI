@@ -26,14 +26,24 @@ Symmetry breaking (removes symmetric copies only, it is not a heuristic):
 Pruning (forward checking): when a group is closed, every golfer still unplaced in
 that week must have at least p-1 unplaced golfers he has not met; otherwise backtrack.
 
+Restarts (--restarts): the same DFS with backtracking, but at every node the candidate
+golfers are tried in a random order, and a run that uses up --cutoff nodes is abandoned and
+started again from the root with new random numbers. The order is random, not chosen by
+looking at the state, so the search stays uninformed. Plain DFS with its fixed order
+can stay stuck in one huge dead subtree (7 weeks: 400 million nodes); restarts leave it
+after a few thousand nodes. A run that ends before the cutoff has searched the whole tree, so
+"no solution" is still a proof; a run that is cut off proves nothing.
+
 Usage
   python3 problems/social_golfers/social_golfers.py                 # how many weeks for 32 = 8 x 4 ?
   python3 problems/social_golfers/social_golfers.py --weeks 6       # schedule exactly 6 weeks
+  python3 problems/social_golfers/social_golfers.py --weeks 7 --restarts   # 7 weeks: DFS with restarts
   python3 problems/social_golfers/social_golfers.py -g 4 -p 4       # another instance (16 golfers, 4 groups of 4)
   python3 problems/social_golfers/social_golfers.py --landscape     # size of the search space
 """
 import argparse
 import math
+import random
 import sys
 import time
 from itertools import combinations
@@ -50,11 +60,38 @@ class SocialGolfers:
         self.w_max = (self.n - 1) // (size - 1)
         self.nodes = 0
         self.backtracks = 0
+        self.restarts = 0
         self.best = []                  # deepest prefix of complete weeks seen so far
+        self.rng = None                 # None: fixed order (lowest golfer first); else random order
 
     # ---------------------------------------------------------------- search
     def solve(self, node_limit=None, time_limit=None):
         """DFS with backtracking. Returns a list of weeks, or None if none exists."""
+        self.rng = None
+        self.restarts = 0
+        return self._run(node_limit, time.time() + time_limit if time_limit else math.inf)
+
+    def solve_restarts(self, cutoff=20_000, time_limit=None, seed=1):
+        """DFS with backtracking and restarts: random candidate order, at most `cutoff` nodes a run."""
+        deadline = time.time() + time_limit if time_limit else math.inf
+        nodes = backtracks = 0
+        best = []
+        self.restarts = 0
+        while True:
+            self.rng = random.Random(seed * 1_000_003 + self.restarts)
+            try:
+                return self._run(cutoff, deadline)
+            except SearchLimit:
+                if time.time() > deadline:
+                    raise
+                self.restarts += 1
+            finally:
+                nodes, backtracks = nodes + self.nodes, backtracks + self.backtracks
+                best = max(best, self.best, key=len)
+                self.nodes, self.backtracks, self.best = nodes, backtracks, best
+
+    def _run(self, node_limit, deadline):
+        """One DFS from the root; raises SearchLimit when the node or time budget is used up."""
         g, p, n, W = self.g, self.p, self.n, self.w
         self.nodes = self.backtracks = 0
         self.best = []
@@ -63,7 +100,7 @@ class SocialGolfers:
         if W > self.w_max:              # golfer 0 would need more than n-1 partners
             return None
         self._node_limit = node_limit or math.inf
-        self._deadline = time.time() + time_limit if time_limit else math.inf
+        self._deadline = deadline
         self.full = (1 << n) - 1
         self.met = [0] * n                                    # met[i]: bitmask of partners
         self.used = [0] * W                                   # used[w]: golfers placed in week w
@@ -112,9 +149,7 @@ class SocialGolfers:
             for m in group:
                 cand &= ~self.met[m]                          # C2: never met before
 
-        while cand:
-            low = cand & -cand
-            cand ^= low
+        for low in self._order(cand):
             q = low.bit_length() - 1
             for m in group:                                   # place q
                 self.met[m] |= low
@@ -130,6 +165,17 @@ class SocialGolfers:
             self.used[wk] = used
             self.backtracks += 1
         return False
+
+    def _order(self, cand):
+        """The candidate golfers (one bit each): lowest first, or shuffled in a restart run."""
+        bits = []
+        while cand:
+            low = cand & -cand
+            cand ^= low
+            bits.append(low)
+        if self.rng:
+            self.rng.shuffle(bits)
+        return bits
 
     def _forward_check(self, wk):
         """Every golfer not yet placed in week wk needs p-1 compatible unplaced golfers."""
@@ -197,11 +243,14 @@ def print_schedule(schedule):
         print(f"  Week {i:2d}: " + " | ".join(",".join(f"{x}" for x in grp) for grp in week))
 
 
-def run(groups, size, weeks, node_limit, time_limit):
+def run(groups, size, weeks, node_limit, time_limit, restarts=False, cutoff=20_000, seed=1):
     solver = SocialGolfers(groups, size, weeks)
     start = time.time()
     try:
-        result = solver.solve(node_limit, time_limit)
+        if restarts:
+            result = solver.solve_restarts(cutoff, time_limit, seed)
+        else:
+            result = solver.solve(node_limit, time_limit)
         status = "SOLVED" if result is not None else "NO SOLUTION"
     except SearchLimit:
         result, status = None, "LIMIT REACHED"
@@ -216,6 +265,10 @@ def main(argv=None):
     ap.add_argument("--node-limit", type=int, default=None)
     ap.add_argument("--time-limit", type=float, default=20.0, help="seconds per run (default 20)")
     ap.add_argument("--landscape", action="store_true", help="only print the landscape")
+    ap.add_argument("--restarts", action="store_true",
+                    help="DFS with restarts: random candidate order, a new run every --cutoff nodes")
+    ap.add_argument("--cutoff", type=int, default=20_000, help="nodes per restart run (default 20000)")
+    ap.add_argument("--seed", type=int, default=1, help="random seed of the restarts (default 1)")
     args = ap.parse_args(argv)
     g, p = args.groups, args.size
     n = g * p
@@ -226,9 +279,12 @@ def main(argv=None):
         return 0
 
     if args.weeks is not None:
-        solver, result, status, dt = run(g, p, args.weeks, args.node_limit, args.time_limit)
-        print(f"{n} golfers, {g} groups of {p}, {args.weeks} weeks: {status}  "
-              f"nodes={solver.nodes:,} backtracks={solver.backtracks:,} time={dt:.2f}s")
+        solver, result, status, dt = run(g, p, args.weeks, args.node_limit, args.time_limit,
+                                         args.restarts, args.cutoff, args.seed)
+        method = f"DFS with restarts (cutoff {args.cutoff:,}, seed {args.seed})" if args.restarts else "DFS"
+        print(f"{n} golfers, {g} groups of {p}, {args.weeks} weeks, {method}: {status}  "
+              f"nodes={solver.nodes:,} backtracks={solver.backtracks:,}"
+              + (f" restarts={solver.restarts:,}" if args.restarts else "") + f" time={dt:.2f}s")
         shown = result or solver.best
         if shown:
             if not result:
@@ -238,17 +294,24 @@ def main(argv=None):
         return 0 if result else 1
 
     # no --weeks: how many weeks can the DFS schedule? (w = 1, 2, ... up to the bound)
+    # Plain DFS first; from the first w it cannot finish on, DFS with restarts takes over.
     print(f"{n} golfers, {g} groups of {p}; upper bound floor((n-1)/(p-1)) = {w_max} weeks")
-    best = None
+    best, method, restarts = None, "DFS", args.restarts
     for w in range(1, w_max + 1):
-        solver, result, status, dt = run(g, p, w, args.node_limit, args.time_limit)
-        print(f"  w = {w:2d}: {status:13s} nodes={solver.nodes:>12,} backtracks={solver.backtracks:>12,} "
-              f"time={dt:7.2f}s", flush=True)
+        while True:
+            method = "DFS + restarts" if restarts else "DFS"
+            solver, result, status, dt = run(g, p, w, args.node_limit, args.time_limit,
+                                             restarts, args.cutoff, args.seed)
+            print(f"  w = {w:2d}: {status:13s} {method:14s} nodes={solver.nodes:>12,} "
+                  f"backtracks={solver.backtracks:>12,} time={dt:7.2f}s", flush=True)
+            if result or status == "NO SOLUTION" or restarts:
+                break
+            restarts = True
         if not result:
             break
         best = result
     if best:
-        print(f"\nLongest schedule found by DFS: {len(best)} weeks, f(S) = {objective(best, n)}")
+        print(f"\nLongest schedule found: {len(best)} weeks, f(S) = {objective(best, n)}")
         print_schedule(best)
     return 0
 

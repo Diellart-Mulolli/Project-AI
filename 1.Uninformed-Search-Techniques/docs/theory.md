@@ -3,8 +3,10 @@
 This page covers the learning outcomes of *Zgjidhja e problemeve: Konceptet themelore* and
 *Teknikat e painformuara* ([course README](https://github.com/adrianymeri/Artificial-Intelligence-2026/blob/main/README.md)),
 applied to the six problems of this project. All numbers come from the code:
-`python3 search/complexity.py` prints the worst-case table, and the UI (`python3 ui/app.py`) shows the
-same data live in its **Big-O**, **Rules** and **f(x)** panels.
+`python3 search/complexity.py` prints the worst-case table, `python3 search/search_space.py` the
+search-space sizes of SAT, TSP, Graph Coloring, Sudoku and N-Queens (section 6), and the UI (`python3 ui/app.py`) shows the
+same data live in its **Big-O**, **Rules** and **f(x)** panels. Section 1 of the course
+(definitions of AI, the Turing test, history) is in [intro.md](intro.md).
 
 ---
 
@@ -26,6 +28,7 @@ strategies differ only in **which node of the frontier they expand next**.
 | **Uniform-cost (UCS)** | priority queue on path cost g(n) | yes¹³ | yes | O(b^(1+⌊C*/ε⌋)) | O(b^(1+⌊C*/ε⌋)) | equals BFS here: every step costs 1 |
 | **Depth-first (DFS)** | LIFO stack (`list`) | no⁴ | no | O(b^m) | **O(b·m)** | Social Golfers solver, UI |
 | **Backtracking** | DFS that generates one child at a time and undoes it | no⁴ | no | O(b^m) | **O(m)** | the Social Golfers, Sudoku and Latin square solvers |
+| **DFS with restarts** | backtracking with a random child order, started again from the root every *c* nodes | no⁶ | no | O(b^m) | **O(m)** | Social Golfers, 7 weeks |
 | **Depth-limited (DLS)** | LIFO stack, nodes below depth ℓ are cut | no (if ℓ < d) | no | O(b^ℓ) | O(b·ℓ) | one iteration of ID |
 | **Iterative deepening (ID / IDDFS)** | DLS with ℓ = 0, 1, 2, … | yes¹ | yes² | O(b^d) | **O(b·d)** | Latin square solver, UI |
 | **Bidirectional** | two BFS frontiers, from the start and back from the goal | yes¹ | yes² | O(b^(d/2)) | O(b^(d/2)) | not implemented⁵ |
@@ -35,6 +38,8 @@ strategies differ only in **which node of the frontier they expand next**.
 ⁵ it needs one explicit goal *state* to search backwards from. That works for the 8-puzzle and
 Missionaries & Cannibals, but not for Sudoku, Golfers, Latin squares or RWS, where the goal is
 a *test* ("all cells filled and consistent").
+⁶ a cut-off run proves nothing; a run that ends before the cut-off has searched the whole tree,
+so it still proves that there is no solution.
 
 b = branching factor, d = depth of the shallowest goal, m = maximum depth of the tree,
 C* = cost of the optimal solution.
@@ -54,7 +59,7 @@ same state.
 | | Strengths | Weaknesses | Best for (in this project) |
 |---|---|---|---|
 | **BFS** | complete; finds the *shallowest* (here: shortest) solution; with all goals on the last level it finds *all* solutions (uniqueness proof for Sudoku) | memory grows like b^d: it keeps a whole level | 8-puzzle, Missionaries & Cannibals (shortest path wanted) |
-| **DFS** | memory O(b·m); reaches deep goals immediately | not optimal (8-puzzle: a 22,122-move solution); can loop without a visited set; can get lost in a deep wrong branch (Golfers, 7 weeks) | Golfers, Sudoku, Latin square, RWS: every goal at the same, known depth |
+| **DFS** | memory O(b·m); reaches deep goals immediately | not optimal (8-puzzle: a 22,122-move solution); can loop without a visited set; can get lost in a deep wrong branch (Golfers, 7 weeks: 400 million nodes; with restarts ≈ 50,000) | Golfers, Sudoku, Latin square, RWS: every goal at the same, known depth |
 | **ID** | DFS memory **and** BFS completeness and optimality; no need to know d | re-visits the upper levels once per iteration; wasteful when the only goals are at the very bottom (Golfers: goal at depth 27 → 28 iterations) | 8-puzzle (optimal with a 32-node stack); the Latin square as required by the assignment |
 
 ---
@@ -179,11 +184,12 @@ This project does not compute one anywhere.
 | **Hard-constraint checks** (a child that breaks a rule is pruned = backtracking) | they use only the problem's own rules |
 | **Forward checking** (Golfers, Latin square: a group or row that can no longer be completed is pruned) | still only the constraints; it removes dead branches, it does not rank the living ones |
 | **Symmetry breaking** (Golfers: golfer 0's groups fixed, seats increasing; Latin: reduced form) | it removes duplicate copies of the same solution; every solution stays reachable |
+| **Random child order** (Golfers with `--restarts`) | the order comes from a random number generator with a fixed seed, not from the state; nothing is scored |
 | **Visited set / cycle check** | it avoids repeating a state; it does not prefer any state |
 
 What the searches **never** use: a heuristic h(n), an evaluation or score of a state, a
 "most constrained variable first" rule (MRV), or any re-ordering of the frontier or of the
-children.
+children by how good a state looks.
 
 The code enforces this. `search/engine.py` calls only `successors()` and `is_goal()`. The
 evaluation values shown in the UI are added by `add_evaluations()` *after* the search has
@@ -191,3 +197,53 @@ finished. `tests/test_search.py::UninformedTest` checks it by replacing `evaluat
 function that raises an error and running BFS, DFS and IDDFS on all six problems; all of them
 complete without calling it.
 
+
+---
+
+## 6. Why AI search problems are hard: the size of the search space
+
+The **search space** is the set of all candidates a representation can express. A problem is
+hard to search for these reasons (Michalewicz & Fogel, *How to Solve It*, ch. 1):
+- **The space is huge.** Trying every candidate is impossible even for small instances (table
+  below).
+- **The model is a simplification.** The search solves the model, and the model's best answer
+  may not be the real one.
+- **The evaluation can be noisy or change over time** (e.g. travel times in a real TSP).
+- **The constraints make good candidates rare.** A random grid is almost never a Sudoku, so
+  even *finding* a feasible candidate is hard, before any optimisation.
+
+The **representation decides how big the space is.** A representation that already satisfies
+some constraints leaves fewer candidates. N-Queens with one queen per row and column is
+n! instead of C(n², n).
+
+Output of `python3 search/search_space.py` (candidates, and how long checking them takes at
+10⁹ per second; `--n 30 --k 4` gives any other size):
+
+| Problem | Representation | Size | Time to try them all |
+|---|---|---:|---|
+| SAT, 100 variables | a true/false value per variable: 2ⁿ | 1.27·10^30 | 2,911 × age of the universe |
+| TSP, 10 cities | every order of the cities: n! | 3,628,800 | < 1 s |
+| | fixed start, either direction: (n−1)!/2 | 181,440 | < 1 s |
+| TSP, 50 cities | (n−1)!/2 | 3.04·10^62 | 6.98·10^35 × age of the universe |
+| Graph Coloring, 50 vertices, 3 colors | a color per vertex: kⁿ | 7.18·10^23 | 2.27·10^7 years |
+| | color names in order of first use: S(n,1)+…+S(n,k) | 1.20·10^23 | 3.79·10^6 years |
+| Sudoku | a digit per cell: 9^81 | 1.97·10^77 | 4.52·10^50 × age of the universe |
+| | a digit per empty cell (hard #2, 64 empty): 9^64 | 1.18·10^61 | 2.71·10^34 × age of the universe |
+| N-Queens, n = 8 | 8 queens on any 8 of 64 squares: C(n², n) | 4.43·10^9 | 4 s |
+| | one queen per column: nⁿ | 16,777,216 | < 1 s |
+| | one queen per row and column: n! | 40,320 | < 1 s |
+| N-Queens, n = 20 | C(n², n) | 2.79·10^33 | 6.40·10^6 × age of the universe |
+| | n! | 2.43·10^18 | 77 years |
+
+S(n, j) is the Stirling number of the second kind: the ways to split n vertices into j
+non-empty classes. Renaming the colors does not change a coloring, so counting classes
+instead of named colors removes copies of the same solution. This is the same symmetry breaking
+the Golfers and Latin square solvers use.
+
+The six problems of this project have their landscape in their own documents:
+- Social Golfers: 10^197.7 schedules for 10 weeks, one partition per week;
+- Sudoku: 9^e;
+- Latin square: n^(n²), or (n!)^n with one permutation per row;
+- 8-puzzle: 9!/2 = 181,440 reachable boards;
+- Missionaries & Cannibals: 32 states;
+- Rotating Workforce: 6^7 = 279,936 plans.
