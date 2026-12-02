@@ -7,7 +7,7 @@ assignment has its own folder:
 | Assignment | Folder | Topic | Status |
 |---|---|---|---|
 | [Detyra 1](#detyra-1--uninformed-search-techniques) | `1.Uninformed-Search-Techniques/` | uninformed search (BFS, DFS, IDDFS, backtracking) on six classic problems | complete |
-| [Detyra 2](#detyra-2--informed-search-techniques-csp-and-sat) | `2.Informed-Search-Techniques/` | A*, SAT, constraint programming and metaheuristics | started (skeleton only), due 3 December 2026 |
+| [Detyra 2](#detyra-2--informed-search-techniques-csp-and-sat) | `2.Informed-Search-Techniques/` | A*, SAT, constraint programming and metaheuristics | implemented, due 3 December 2026 |
 
 ## Requirements
 
@@ -37,12 +37,17 @@ Project-AI/
 │   │   ├── intro.md                 definitions of AI, Turing test, history, agents
 │   │   └── theory.md                uninformed strategies, complexity, constraints, evaluation
 │   └── tests/                       test_problems.py (solvers, trees), test_search.py (engine, models, UI server)
-└── 2.Informed-Search-Techniques/    Detyra 2 (skeleton only so far)
-    └── problems/                    one package per problem
-        ├── blocked_queens/          blocked_queens.py (A*), blocked_queens.md
-        ├── guest_seating/           guest_seating.py (SAT), guest_seating.md
-        ├── killer_sudoku/           killer_sudoku.py (CSP), killer_sudoku.md
-        └── torso_decompositions/    torso_decompositions.py (metaheuristics), torso_decompositions.md
+└── 2.Informed-Search-Techniques/    Detyra 2
+    ├── problems/                    one package per problem
+    │   ├── blocked_queens/          blocked_queens.py (A*, two versions), instances/, blocked_queens.md
+    │   ├── guest_seating/           guest_seating.py (SAT formula, DPLL), guest_seating.md
+    │   ├── killer_sudoku/           killer_sudoku.py (CSP), puzzles.txt, killer_sudoku.md
+    │   └── torso_decompositions/    torso_decompositions.py (metaheuristics), data/ (ESA graphs), torso_decompositions.md
+    ├── search/astar.py              A*: heap ordered by (f, h, insertion), closed set, re-opening
+    ├── sat/                         cnf.py (cardinality encodings, DIMACS), dpll.py, walksat.py
+    ├── csp/solver.py                backtracking, forward checking, MRV, AC-3
+    ├── localsearch/methods.py       hill climbing, simulated annealing, tabu search
+    └── tests/                       one test file per package
 ```
 
 In each Detyra 1 problem folder, `<name>.py` is the problem itself: a fast dedicated solver for the
@@ -288,7 +293,7 @@ properties (fully observable, deterministic, static, …) that make offline sear
 **Course assignment** ([Detyra2.md](https://github.com/adrianymeri/Artificial-Intelligence-2026/blob/main/Detyra2.md),
 *Teknikat e Informuara të Kërkimit*), due 3 December 2026.
 
-**Status:** started. Each problem has its package and document, but nothing is implemented yet.
+**Status:** all four problems are implemented, documented and tested. Torso runs on the ESA graphs easy.gr and medium.gr (in `problems/torso_decompositions/data/`, GPL-3.0).
 
 | # | Problem | Method | What the assignment asks | Document |
 |---|---|---|---|---|
@@ -301,11 +306,27 @@ Run the commands from the Detyra 2 folder:
 
 ```bash
 cd 2.Informed-Search-Techniques
-python3 problems/blocked_queens/blocked_queens.py
-python3 problems/guest_seating/guest_seating.py
-python3 problems/killer_sudoku/killer_sudoku.py
-python3 problems/torso_decompositions/torso_decompositions.py
+python3 problems/blocked_queens/blocked_queens.py                  # the page's 4 x 4 example with A* (h4)
+python3 problems/blocked_queens/blocked_queens.py --walls           # blocked squares also stop attacks
+python3 problems/blocked_queens/blocked_queens.py --n 8 --heuristic all
+python3 problems/blocked_queens/blocked_queens.py --experiment      # h vs h*, A* with h0..h4, both versions
+python3 problems/guest_seating/guest_seating.py                     # 100 guests: SAT formula and DPLL
+python3 problems/guest_seating/guest_seating.py --unsat             # 11 guests who must sit together: UNSAT
+python3 problems/guest_seating/guest_seating.py --dimacs seating.cnf
+python3 problems/killer_sudoku/killer_sudoku.py                     # single-cell cages first, then MAC
+python3 problems/killer_sudoku/killer_sudoku.py --compare           # bt, fc, fc+mrv, mac
+python3 problems/torso_decompositions/torso_decompositions.py --example
+python3 problems/torso_decompositions/torso_decompositions.py       # random graph: hill climbing, annealing, tabu
+python3 problems/torso_decompositions/torso_decompositions.py --graph problems/torso_decompositions/data/easy.gr --starts 300 --budget 10000 --submit easy.json
+python3 -m unittest discover tests -v                               # all Detyra 2 tests
 ```
+
+| Problem | Main result |
+|---|---|
+| Blocked N-Queens | h1–h3 overestimate h\* on 36–100 % of random states; the proposed h4 never does, and A* with h4 always returns the fewest moves |
+| Guest seating | 100 guests: 1,000 variables x[g,t] + 15,780 counter variables, 40,010 clauses; DPLL seats everyone in 0.65 s and proves the 11-guest chain UNSAT in 0.03 s |
+| Killer Sudoku | hard puzzles: plain backtracking runs out of 100,000 nodes, forward checking needs 1,500–7,700, MAC 71–209 |
+| Torso | ESA medium.gr: randomised min-degree starts lower width(0) from 285 to 271 (hypervolume 1,599,241 → 1,614,928); hill climbing then reaches 1,615,232. The local search adds little: the width is a maximum, so moves sit on plateaus |
 
 The Albanian title says *informed* search, while the English words in brackets say "Uninformed
 Search Techniques". A* with heuristics is informed search, so the folder name follows the
