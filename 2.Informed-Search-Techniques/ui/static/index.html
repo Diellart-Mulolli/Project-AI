@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informed Search Techniques</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-problem="queens">
+<header>
+  <div class="brand"><span class="logo" aria-hidden="true">♛🍽🔢🛰</span><span class="brand-text">Informed Search Techniques</span></div>
+  <nav id="tabs"><span id="tab-ink"></span></nav>
+  <div class="head-tools">
+    <button class="icon-btn" id="keys-btn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts">⌨</button>
+    <button class="icon-btn" id="theme-btn" title="Light / dark" aria-label="Switch light and dark theme">◐</button>
+  </div>
+  <div class="keys-pop" id="keys-pop">
+    <h3>Keyboard</h3>
+    <table>
+      <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>problem</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>play / pause</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>one step</td></tr>
+      <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>first / last step</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>close</td></tr>
+    </table>
+  </div>
+  <div id="loader"></div>
+</header>
+<main>
+  <section class="col">
+    <div class="card instance">
+      <h2 id="title">Instance</h2>
+      <p class="note" id="task"></p>
+      <div class="params" id="params"></div>
+    </div>
+    <div class="card model">
+      <h2><span id="model-title">Model</span> <span class="pill" id="method"></span></h2>
+      <div class="seg" id="segments"></div>
+      <div class="model-body" id="model-body"></div>
+    </div>
+  </section>
+  <section class="col stage-col">
+    <div class="card stage">
+      <div class="stage-head">
+        <h2 id="stage-title">…</h2>
+        <span class="badge" id="badge"></span>
+        <span class="status" id="status"></span>
+      </div>
+      <div class="viz" id="viz"></div>
+      <div class="player" id="player">
+        <button class="icon-btn" data-go="first" title="First step (Home)">⏮</button>
+        <button class="icon-btn" data-go="prev" title="Back (←)">◀</button>
+        <button class="icon-btn play" data-go="play" id="play" title="Play / pause (Space)">▶</button>
+        <button class="icon-btn" data-go="next" title="Forward (→)">▶▏</button>
+        <button class="icon-btn" data-go="last" title="Last step (End)">⏭</button>
+        <input type="range" id="step" min="0" max="0" value="0" aria-label="Step">
+        <span class="step-val" id="step-val">0 / 0</span>
+        <label class="speed" title="Steps per second">⚡<input type="range" id="speed" min="1" max="60" value="8" aria-label="Speed"></label>
+      </div>
+      <div class="info" id="info"></div>
+    </div>
+  </section>
+  <section class="col">
+    <div class="card results">
+      <h2 id="results-title">Results</h2>
+      <div id="results"></div>
+    </div>
+    <div class="card chart-card">
+      <h2 id="chart-title">Chart</h2>
+      <div id="chart"></div>
+    </div>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
