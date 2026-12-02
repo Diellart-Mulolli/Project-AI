@@ -40,11 +40,12 @@ class Result:
                 f"reopened={self.reopened}, max_frontier={self.max_frontier})")
 
 
-def astar(start, successors, is_goal, h, budget=None):
+def astar(start, successors, is_goal, h, budget=None, trace=None, trace_limit=5000):
     """Run A* from `start`.
 
     successors(state) yields (action, child, step_cost); is_goal(state) -> bool;
-    h(state) -> number >= 0; budget = the most states to expand (None = no limit).
+    h(state) -> number >= 0; budget = the most states to expand (None = no limit);
+    trace = a list that receives (g, h) of every expanded state, in order (at most trace_limit).
     """
     t0 = time.perf_counter()
     res = Result()
@@ -70,6 +71,8 @@ def astar(start, successors, is_goal, h, budget=None):
             res.reopened += 1
         expanded.add(state)
         res.expanded += 1
+        if trace is not None and len(trace) < trace_limit:
+            trace.append((g, hs))
         for action, child, step in successors(state):
             res.generated += 1
             new_g = g + step

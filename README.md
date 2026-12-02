@@ -47,6 +47,7 @@ Project-AI/
     ├── sat/                         cnf.py (cardinality encodings, DIMACS), dpll.py, walksat.py
     ├── csp/solver.py                backtracking, forward checking, MRV, AC-3
     ├── localsearch/methods.py       hill climbing, simulated annealing, tabu search
+    ├── ui/                          the browser UI: app.py (server), static/ (page)
     └── tests/                       one test file per package
 ```
 
@@ -318,8 +319,27 @@ python3 problems/killer_sudoku/killer_sudoku.py --compare           # bt, fc, fc
 python3 problems/torso_decompositions/torso_decompositions.py --example
 python3 problems/torso_decompositions/torso_decompositions.py       # random graph: hill climbing, annealing, tabu
 python3 problems/torso_decompositions/torso_decompositions.py --graph problems/torso_decompositions/data/easy.gr --starts 300 --budget 10000 --submit easy.json
+python3 ui/app.py                                                   # the UI (http://127.0.0.1:8001)
 python3 -m unittest discover tests -v                               # all Detyra 2 tests
 ```
+
+### Detyra 2 UI
+
+`python3 ui/app.py` (from `2.Informed-Search-Techniques/`) opens a page with one tab per problem,
+in the same style as the Detyra 1 UI:
+- **left:** the instance (sliders and choices) and the model (formulation, heuristics or
+  formula, method, Big-O);
+- **centre:** the problem drawn, with a step player;
+- **right:** the comparison and a chart.
+
+| Tab | Centre | Right |
+|---|---|---|
+| Blocked N-Queens | the board in either version; replays A*'s solution move by move, with the attacking pairs, g and h1–h4 of each board | every heuristic: moves, expanded states, frontier, ms; h compared with the exact h\* (n ≤ 7); f = g + h of every expanded state |
+| Guest Seating | the tables with every guest; hover a guest to see who must sit with them (green) or apart (red) | variables, clauses per condition, DPLL decisions / propagations / conflicts; men and women per table |
+| Killer Sudoku | the cages; the single-cell cages are placed first, then the search is replayed: values kept, rejected and cleared | nodes and rejections of bt, fc, fc+mrv and mac; filled cells during the search (every drop is backtracking) |
+| Torso | the Pareto fronts (t, width) of min-degree, the randomised starts and each metaheuristic; for the page's example, the order with its fill edges and a slider for t | hypervolume of the front and of the 20 submitted points; gain over min-degree; the 20 points |
+
+Keyboard: `1`–`4` problem, `Space` play, `←` `→` step, `Home` `End`.
 
 | Problem | Main result |
 |---|---|

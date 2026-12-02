@@ -81,12 +81,12 @@ class KillerSudoku:
                 p.add(SumAllDifferent(cells, total))
         return p
 
-    def solve(self, method="mac", limit=1, budget=None, value_order=None):
+    def solve(self, method="mac", limit=1, budget=None, value_order=None, trace=None, trace_limit=5000):
         """Step 1: place the single-cell cages. Step 2: search from that grid."""
         singles = self.singles
         order = list(singles) + [cell for cell in CELLS if cell not in singles]
         return csp_solve(self.csp(), method, order=order, limit=limit, budget=budget,
-                         fixed=singles, value_order=value_order)
+                         fixed=singles, value_order=value_order, trace=trace, trace_limit=trace_limit)
 
     def is_solution(self, grid):
         lines = ([[(i, c) for c in range(9)] for i in range(9)] + [[(r, i) for r in range(9)] for i in range(9)]

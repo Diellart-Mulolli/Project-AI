@@ -165,13 +165,16 @@ def forward_check(csp, domains, var):
     return True
 
 
-def solve(csp, method="mac", order=None, value_order=None, limit=1, budget=None, fixed=None):
+def solve(csp, method="mac", order=None, value_order=None, limit=1, budget=None, fixed=None,
+          trace=None, trace_limit=5000):
     """Search for up to `limit` solutions.
 
     order = static variable order for bt / fc; value_order(var, values) -> list = the order in
     which values are tried; fixed = {var: value} placed before the search starts (they are not
     search nodes): plain backtracking only checks them, fc / fc+mrv forward-check from each of
-    them, mac runs AC-3 on the whole CSP."""
+    them, mac runs AC-3 on the whole CSP. trace = a list that receives the search events in
+    order (at most trace_limit): (var, value, True) value kept, (var, value, False) value
+    rejected, (var, None, None) the variable is unassigned again when the search backs up."""
     t0 = time.perf_counter()
     res = Result()
     order = list(order or csp.variables)
@@ -214,22 +217,26 @@ def solve(csp, method="mac", order=None, value_order=None, limit=1, budget=None,
             res.nodes += 1
             assignment[var] = val
             if method == "bt":
-                if all(c.consistent(assignment) for c in csp.of[var]):
-                    if search(doms):
-                        return True
-                else:
-                    res.fails += 1
+                ok = all(c.consistent(assignment) for c in csp.of[var])
+                new = doms
             else:
                 new = {v: d.copy() for v, d in doms.items()}
                 new[var] = {val}
                 ok = ac3(csp, new, csp.of[var]) if method == "mac" else forward_check(csp, new, var)
-                if ok:
-                    if search(new):
-                        return True
-                else:
-                    res.fails += 1
+            note(var, val, ok)
+            if ok:
+                if search(new):
+                    return True
+            else:
+                res.fails += 1
             del assignment[var]
+            if ok:
+                note(var, None, None)
         return False
+
+    def note(var, val, ok):
+        if trace is not None and len(trace) < trace_limit:
+            trace.append((var, val, ok))
 
     search(domains)
     res.seconds = time.perf_counter() - t0
