@@ -175,7 +175,7 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 /* seating */
 .tables { display: grid; gap: 10px; width: 100%; max-height: 100%; overflow: auto; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); align-content: start; }
 .table-card { text-align: center; font-size: 11.5px; color: var(--muted); }
-.table-card svg { width: 100%; max-width: 160px; }
+.table-card svg { display: block; margin: 0 auto; }
 .guest { stroke: var(--panel); stroke-width: 1.5; cursor: pointer; transition: r .15s, opacity .15s; }
 .guest.m { fill: var(--man); }
 .guest.f { fill: var(--woman); }
@@ -211,8 +211,127 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius
 .ord-fill { fill: none; stroke: var(--bad); stroke-width: 1.2; stroke-dasharray: 4 3; }
 .ord-label { fill: var(--text); font-weight: 700; text-anchor: middle; dominant-baseline: central; }
 
+/* ------------------------------------------------------------------ start-up effects (first drawing of a run) */
+/* CSS fallback when anime.js is not loaded (html.css-fx). "backwards" fill: the first frame applies during the delay, and afterwards the normal styles
+   take over again, so hover effects (dimming guests) keep working */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes place { 0% { opacity: 0; transform: translateY(-1.6px) scale(1.35); }
+                   65% { opacity: 1; transform: translateY(.05px) scale(.96); } 100% { transform: none; } }
+@keyframes set-table { 0% { opacity: 0; transform: scale(.2) rotate(-25deg); } 70% { opacity: 1; transform: scale(1.06); } 100% { transform: none; } }
+@keyframes pop-in { 0% { opacity: 0; transform: scale(0); } 70% { opacity: 1; transform: scale(1.18); } 100% { transform: none; } }
+@keyframes sit-down { 0% { opacity: 0; transform: translateY(-14px) scale(.6); } 70% { opacity: 1; transform: translateY(1px) scale(1.05); } 100% { transform: none; } }
+@keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+html.css-fx .intro .sq, html.css-fx .intro .kcell, html.css-fx .intro .cross, html.css-fx .intro .tbl-label, html.css-fx .intro .tbl-sub, html.css-fx .intro .ord-fill,
+html.css-fx .intro .ord-label { animation: fade-in .45s var(--ease) backwards; animation-delay: var(--d, 0ms); }
+html.css-fx .intro .queen { animation: place .6s cubic-bezier(.2, .9, .3, 1.25) backwards; animation-delay: var(--d, 0ms);
+  transform-box: fill-box; transform-origin: center; }
+html.css-fx .intro .tbl-shape { animation: set-table .55s var(--ease) backwards; animation-delay: var(--d, 0ms);
+  transform-box: fill-box; transform-origin: center; }
+html.css-fx .intro .chair { animation: pop-in .35s var(--ease) backwards; animation-delay: var(--d, 0ms);
+  transform-box: fill-box; transform-origin: center; }
+html.css-fx .intro .guest { animation: sit-down .45s cubic-bezier(.2, .9, .3, 1.3) backwards; animation-delay: var(--d, 0ms);
+  transform-box: fill-box; transform-origin: center; }
+html.css-fx .intro .kval.fixed, html.css-fx .intro .ord-node, html.css-fx .dot.pop { animation: pop-in .4s cubic-bezier(.2, .9, .3, 1.3) backwards;
+  animation-delay: var(--d, 0ms); transform-box: fill-box; transform-origin: center; }
+html.css-fx .intro .attack { stroke-dasharray: 1; animation: draw-line .5s var(--ease) backwards; animation-delay: var(--d, 0ms); }
+html.css-fx .intro .ord-edge, html.css-fx .series.draw { stroke-dasharray: 1; animation: draw-line .9s var(--ease) backwards; animation-delay: var(--d, 0ms); }
+html.css-fx .series.draw { animation-duration: 1.3s; }
+.chair { fill: none; stroke: var(--line); stroke-width: 1.5; }
+
+/* scale and rotate around the shape's own centre (CSS fallback and anime.js) */
+.queen, .tbl-shape, .chair, .guest, .kval.fixed, .ord-node, .dot { transform-box: fill-box; transform-origin: center; }
+.hv-area { fill: color-mix(in srgb, var(--accent) 16%, transparent); stroke: none; }
+.hv-area.second { fill: color-mix(in srgb, var(--s4) 14%, transparent); }
+.hv-slab { fill: color-mix(in srgb, var(--warn) 35%, transparent); stroke: var(--warn); stroke-width: 1; }
+.hv-ref { fill: var(--bad); }
+.chart .hv-note { fill: var(--muted); font-size: 10px; }
+
+/* ------------------------------------------------------------------ search / solution, Python value, pop-up */
+.mode { flex: 0 0 auto; }
+.mode button { padding: 4px 10px; }
+.mode button:disabled { opacity: .35; cursor: default; }
+.sol-play { font-size: 12px; font-weight: 700; padding: 0 10px; color: var(--accent); }
+.icon-btn.small { min-width: 26px; height: 24px; font-size: 12px; margin-left: auto; padding: 0 6px; }
+.chart-card h2 { cursor: default; }
+.chart-card { cursor: zoom-in; }
+.chart-card .tbl, .chart-card button { cursor: auto; }
+.repr { display: block; width: 100%; text-align: left; border: 1px dashed var(--line); background: var(--panel2); color: var(--muted);
+  border-radius: 8px; padding: 4px 8px; font: 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.repr b { color: var(--accent); }
+.repr:hover { border-color: var(--accent); }
+.param-hidden { display: none; }
+.overlay { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 3vh 3vw;
+  background: color-mix(in srgb, #000 55%, transparent); backdrop-filter: blur(3px); }
+.overlay.on { display: flex; animation: fade-in .2s var(--ease); }
+.sheet { width: min(1180px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 60px #0007; overflow: hidden; animation: enter .3s var(--ease); }
+.sheet-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.sheet-head h2 { margin: 0; font-size: 16px; }
+.sheet-head .note { margin: 0; }
+.sheet-tools { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sheet-body { padding: 14px 16px; overflow: auto; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.cmp-card { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel2); font-size: 12px; }
+.cmp-card h3 { margin: 0 0 6px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.cmp-card h3 i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.cmp-card dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 0; }
+.cmp-card dt { color: var(--muted); }
+.cmp-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.cmp-card dd.best::after { content: " ★"; color: var(--warn); }
+.chart-wrap { position: relative; }
+.chart-tip { position: absolute; pointer-events: none; display: none; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 8px; font-size: 11.5px; box-shadow: var(--shadow); white-space: nowrap; z-index: 2; }
+.chart-tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.chart .hover-line { stroke: var(--text); stroke-width: 1; stroke-dasharray: 3 3; }
+.full-value { font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-all; margin: 0; }
+/* seating search */
+.tables .table-card.conflict .tbl-shape { stroke: var(--bad); stroke-width: 3; }
+.tables .table-card.decided .tbl-shape { stroke: var(--accent); stroke-width: 3; }
+.guest.new { stroke: var(--accent); stroke-width: 3; }
+/* the counter circuit */
+.circuit-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 16px; align-items: start; }
+.circuit svg { width: 100%; }
+.circuit text { font-size: 12px; fill: var(--text); }
+.c-node { fill: var(--panel2); stroke: var(--muted); stroke-width: 1.5; }
+.c-node.on { fill: color-mix(in srgb, var(--accent) 35%, var(--panel)); stroke: var(--accent); }
+.c-node.input { cursor: pointer; }
+.c-node.input:hover { stroke: var(--accent); }
+.c-node.locked { stroke-dasharray: 3 3; }
+.c-bad { fill: var(--panel2); stroke: var(--muted); stroke-width: 1.5; }
+.c-bad.on { fill: color-mix(in srgb, var(--bad) 40%, var(--panel)); stroke: var(--bad); }
+.c-wire { stroke: var(--line); stroke-width: 1.6; fill: none; }
+.c-wire.on { stroke: var(--accent); stroke-width: 2.4; }
+.c-wire.bad { stroke: var(--bad); stroke-width: 2.4; }
+.c-gate { fill: var(--panel); stroke: var(--muted); stroke-width: 1.2; }
+.c-gate.on { stroke: var(--accent); fill: color-mix(in srgb, var(--accent) 20%, var(--panel)); }
+.c-gate.bad { stroke: var(--bad); fill: color-mix(in srgb, var(--bad) 25%, var(--panel)); }
+.c-label { fill: var(--muted) !important; font-size: 11px !important; }
+.clauses { font: 12px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 52vh; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.clauses li { display: flex; gap: 8px; padding: 1px 6px; border-radius: 6px; }
+.clauses li.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+.clauses li .why { margin-left: auto; color: var(--muted); font-family: system-ui, sans-serif; font-size: 11px; }
+.circuit-controls { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.circuit-controls label { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.circuit-controls input[type="range"] { width: 120px; }
+.verdict { font-weight: 700; }
+.verdict.ok { color: var(--good); }
+.verdict.no { color: var(--bad); }
+
+/* the Torso build: blocks of the megastructure assembled round by round */
+.build-node { fill: var(--panel2); stroke: var(--muted); stroke-width: 1; }
+.build-node.torso { fill: color-mix(in srgb, var(--accent) 45%, var(--panel)); stroke: var(--accent); }
+.build-node.now { stroke: var(--warn); stroke-width: 2; }
+.build-edge { stroke: var(--muted); stroke-width: 1; opacity: .55; fill: none; }
+.build-edge.torso { stroke: var(--accent); opacity: .8; }
+.build-label { fill: var(--text); font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.build-node, .build-label { transform-box: fill-box; transform-origin: center; }
+.round-line { stroke: var(--line); stroke-dasharray: 2 4; }
+
 /* ------------------------------------------------------------------ small screens: a normal scrolling page */
 @media (max-width: 1000px), (max-height: 560px) {
+  .circuit-grid { grid-template-columns: 1fr; }
+  .sol-play { order: 5; }
   html, body { height: auto; overflow: auto; }
   body { display: block; }
   header { flex-wrap: wrap; }

@@ -68,6 +68,20 @@ class BlockedQueensTest(unittest.TestCase):
         solutions = problem.solutions()
         self.assertEqual(best.cost, problem.true_cost(problem.initial(), solutions))
 
+    def test_greedy_and_min_conflicts(self):
+        problem = bq.BlockedQueens.random(8, 0.15, random.Random(1))
+        astar_run, greedy_run = bq.solve(problem, "h4"), bq.solve(problem, "h4", search="greedy")
+        self.assertTrue(greedy_run.found)
+        self.assertGreaterEqual(greedy_run.cost, astar_run.cost)
+        self.assertLessEqual(greedy_run.expanded, astar_run.expanded)
+        self.assertIsNotNone(bq.branching(astar_run))
+        for n in (8, 30):
+            board = bq.BlockedQueens.random(n, 0.15, random.Random(2))
+            rows, res = bq.solve_min_conflicts(board, seed=2)
+            self.assertIsNotNone(rows)
+            self.assertTrue(board.is_goal(rows))
+            self.assertEqual(res.conflicts, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

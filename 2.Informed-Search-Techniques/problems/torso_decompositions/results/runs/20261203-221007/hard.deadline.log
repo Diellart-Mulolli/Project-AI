@@ -1,0 +1,16 @@
+[hard] GPU start: HV(20) 5,235,475, width(0) 499, front 500 points, 3,939,640 evaluations so far
+GPU: NVIDIA GeForce RTX 5070 Laptop GPU, batch up to 2048 orders; per target 24 SA + 8 hill climbing chains + 1 tabu walker (32 neighbours)
+[hard] GPU generation 1267: HV(20) 5,265,208 (+29,733), width(0) 499, front 500, 29879 better t's, 4,693,234 evaluations, 12,530/s, 12,665 worse moves accepted (SA), 60 s
+[hard] GPU generation 1463: HV(20) 5,286,379 (+21,171), width(0) 499, front 500, 20771 better t's, 5,419,715 evaluations, 12,289/s, 25,898 worse moves accepted (SA), 120 s
+[hard] GPU generation 1651: HV(20) 5,303,717 (+17,338), width(0) 499, front 500, 17290 better t's, 6,128,595 evaluations, 12,115/s, 39,127 worse moves accepted (SA), 181 s
+[hard] GPU generation 1840: HV(20) 5,319,241 (+15,524), width(0) 499, front 500, 14598 better t's, 6,841,314 evaluations, 12,055/s, 52,666 worse moves accepted (SA), 241 s
+[hard] GPU generation 2029: HV(20) 5,331,359 (+12,118), width(0) 499, front 500, 11743 better t's, 7,554,033 evaluations, 12,010/s, 66,775 worse moves accepted (SA), 301 s
+[hard] GPU generation 2217: HV(20) 5,341,741 (+10,382), width(0) 499, front 500, 10019 better t's, 8,263,008 evaluations, 11,973/s, 80,126 worse moves accepted (SA), 361 s
+[hard] GPU generation 2412: HV(20) 5,349,514 (+7,773), width(0) 499, front 500, 7766 better t's, 8,973,486 evaluations, 11,950/s, 93,566 worse moves accepted (SA), 421 s
+[hard] GPU generation 2599: HV(20) 5,357,048 (+7,534), width(0) 499, front 500, 6573 better t's, 9,678,842 evaluations, 11,921/s, 107,176 worse moves accepted (SA), 481 s
+[hard] GPU generation 2780: HV(20) 5,363,148 (+6,100), width(0) 499, front 500, 5859 better t's, 10,361,479 evaluations, 11,860/s, 120,341 worse moves accepted (SA), 541 s
+[hard] GPU generation 2963: HV(20) 5,369,026 (+5,878), width(0) 499, front 500, 5542 better t's, 11,040,145 evaluations, 11,799/s, 133,463 worse moves accepted (SA), 602 s
+[hard] GPU generation 3143: HV(20) 5,372,479 (+3,453), width(0) 499, front 500, 3560 better t's, 11,719,133 evaluations, 11,752/s, 146,350 worse moves accepted (SA), 662 s
+[hard] GPU start: HV(20) 5,363,805, width(0) 499, front 500 points, 11,719,133 evaluations so far
+GPU: NVIDIA GeForce RTX 5070 Laptop GPU, batch up to 2048 orders; per target 24 SA + 8 hill climbing chains + 1 tabu walker (32 neighbours)
+[hard] GPU generation 3317: HV(20) 5,368,967 (+5,162), width(0) 499, front 500, 5849 better t's, 12,372,440 evaluations, 10,826/s, 12,444 worse moves accepted (SA), 60 s

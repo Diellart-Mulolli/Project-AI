@@ -12,7 +12,21 @@ Problem page: <https://dtai.cs.kuleuven.be/events/ASP-competition/Benchmarks/Blo
 - define at least three heuristics;
 - propose an admissible heuristic based on the results of #2.
 
-Code: [blocked_queens.py](blocked_queens.py), A* in [search/astar.py](../../search/astar.py).
+Code: [blocked_queens.py](blocked_queens.py), A* and greedy best-first in [search/astar.py](../../search/astar.py).
+
+**Course lens** ([course README](https://github.com/adrianymeri/Artificial-Intelligence-2026/blob/main/README.md),
+section 4, Informed techniques; full answers in [docs/theory.md](../../docs/theory.md#section-4-informed-techniques)):
+
+| Learning outcome | Here |
+|---|---|
+| the term *heuristic* | h1–h4: estimates of the moves still needed |
+| Best-First Search (Greedy) | `--greedy`: f = h; fewer expansions, longer solutions |
+| A* and its properties | f = g + h; optimal with h0 and h4; the UI's f chart |
+| use A* | both versions of the problem |
+| when h is admissible | the h vs h\* table: h1–h3 overestimate, h4 never |
+| build an admissible h | h4, from lower bounds that one move lowers by at most 1 |
+| choose the best h | dominance and the effective branching factor b\* |
+| min-conflict heuristic (section 6) | `--min-conflicts`: the board as a CSP |
 
 ## Two versions
 
@@ -93,6 +107,49 @@ neighbours; [search/astar.py](../../search/astar.py) re-opens states, so the cos
 - Moves are reversible and cost 1, so the landscape is an undirected graph. Solutions are
   rare: a random 6 × 6 board in the experiment has 1–3 solutions in the positions version and
   28–103 in the walls version.
+
+## Greedy best-first and the effective branching factor
+
+8 × 8, positions version, seed 1 (`--n 8 --heuristic all`, then `--greedy`). b\* comes from
+N + 1 = 1 + b\* + … + b\*ᵈ with N generated states:
+
+| h | A* moves | expanded | b\* | greedy moves | expanded | b\* |
+|---|---|---|---|---|---|---|
+| h0 | budget used up (20,000) | | | — | | |
+| h1 | 7 | 17 | 2.44 | 9 | 12 | 1.88 |
+| h2 | 7 | 80 | 3.10 | 10 | 27 | 1.91 |
+| h3 | 7 | 97 | 3.20 | 10 | 27 | 1.91 |
+| **h4** | **6 (optimal)** | 80 | 3.80 | 8 | 28 | 2.31 |
+
+- **Greedy** ignores g. On this board it expands fewer states and returns longer solutions with
+  every heuristic. That is typical but not guaranteed: in `--experiment`, on a 6 × 6 board,
+  greedy with h4 expands 46 states where A* expands 30.
+- **Inadmissible heuristics** (h1–h3) get a smaller b\* because they find a longer, non-optimal
+  solution.
+- **Comparing heuristics with b\*:** compare only admissible ones, which all reach the optimal
+  depth. Among those, the dominating h4 beats h0 by far: on the 6 × 6 boards of `--experiment`,
+  b\* is 3.55 against 11.45, and 5.33 against 12.89.
+
+## Min-conflicts: the same board as a CSP
+
+The positions version as a CSP:
+- **variables:** one per column;
+- **domains:** its free rows;
+- **constraints:** a NoAttack constraint for every pair of columns.
+
+Min-conflicts (local search, course section 6) solves random boards with 15 % blocked squares
+directly:
+
+| n | steps | seconds |
+|---|---|---|
+| 8 | 533 | 0.01 |
+| 20 | 35 | 0.00 |
+| 50 | 78 | 0.04 |
+| 100 | 159 | 0.32 |
+
+No search tree is built. The price is that min-conflicts says nothing about the number of moves
+from the initial board, which is what A* minimises. The walls version allows several queens per
+column, so this one-variable-per-column CSP does not fit it.
 
 ## Results
 

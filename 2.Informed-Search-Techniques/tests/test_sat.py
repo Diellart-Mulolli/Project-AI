@@ -10,6 +10,7 @@ sys.path.insert(0, ROOT)
 
 from sat.cnf import CNF                         # noqa: E402
 from sat.dpll import dpll                       # noqa: E402
+from sat.gsat import gsat                       # noqa: E402
 from sat.walksat import walksat                 # noqa: E402
 
 
@@ -85,6 +86,19 @@ class SatTest(unittest.TestCase):
         for h in range(3):
             cnf.at_most_one([p[i][h] for i in range(4)])
         self.assertFalse(dpll(cnf).sat)
+
+    def test_gsat_models_are_real(self):
+        rng = random.Random(4)
+        found = 0
+        for trial in range(80):
+            cnf = random_cnf(rng, 8)
+            r = gsat(cnf, max_flips=2000, max_tries=3, seed=trial)
+            if r.sat:
+                found += 1
+                self.assertTrue(cnf.satisfied_by(r.model))
+            else:
+                self.assertFalse(dpll(cnf).sat and r.best_unsat == 0)
+        self.assertGreater(found, 0)
 
 
 if __name__ == "__main__":

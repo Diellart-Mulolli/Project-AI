@@ -1,0 +1,17 @@
+[medium] GPU start: HV(20) 1,610,933, width(0) 273, front 274 points, 41 evaluations so far
+GPU: NVIDIA GeForce RTX 5070 Laptop GPU, batch up to 2048 orders; per target 24 SA + 8 hill climbing chains + 1 tabu walker (32 neighbours)
+[medium] GPU generation 232: HV(20) 1,622,501 (+11,568), width(0) 270, front 271, 10744 better t's, 842,786 evaluations, 14,024/s, 2,969 worse moves accepted (SA), 60 s
+[medium] GPU generation 553: HV(20) 1,649,305 (+26,804), width(0) 270, front 271, 26798 better t's, 2,053,685 evaluations, 17,100/s, 9,613 worse moves accepted (SA), 120 s
+[medium] GPU generation 872: HV(20) 1,659,028 (+9,723), width(0) 270, front 271, 10178 better t's, 3,257,221 evaluations, 18,079/s, 17,891 worse moves accepted (SA), 180 s
+[medium] GPU generation 1190: HV(20) 1,664,766 (+5,738), width(0) 270, front 271, 5717 better t's, 4,455,958 evaluations, 18,541/s, 26,887 worse moves accepted (SA), 240 s
+[medium] GPU generation 1523: HV(20) 1,672,760 (+7,994), width(0) 265, front 266, 7952 better t's, 5,648,580 evaluations, 18,807/s, 36,708 worse moves accepted (SA), 300 s
+[medium] GPU generation 1857: HV(20) 1,674,974 (+2,214), width(0) 265, front 266, 2221 better t's, 6,887,349 evaluations, 19,114/s, 47,396 worse moves accepted (SA), 360 s
+[medium] GPU generation 2183: HV(20) 1,676,998 (+2,024), width(0) 265, front 266, 2037 better t's, 8,116,543 evaluations, 19,308/s, 57,957 worse moves accepted (SA), 420 s
+[medium] GPU generation 2501: HV(20) 1,678,996 (+1,998), width(0) 265, front 266, 1997 better t's, 9,316,335 evaluations, 19,389/s, 68,212 worse moves accepted (SA), 480 s
+[medium] GPU generation 2829: HV(20) 1,680,640 (+1,644), width(0) 265, front 266, 1355 better t's, 10,553,950 evaluations, 19,526/s, 79,146 worse moves accepted (SA), 541 s
+[medium] GPU generation 3160: HV(20) 1,681,754 (+1,114), width(0) 265, front 266, 1223 better t's, 11,760,251 evaluations, 19,579/s, 89,735 worse moves accepted (SA), 601 s
+[medium] GPU generation 3243: HV(20) 1,682,227 (+473), width(0) 265, front 266, 430 better t's, 12,072,872 evaluations, 15,821/s, 92,636 worse moves accepted (SA), 763 s
+[medium] GPU generation 3247: HV(20) 1,682,237 (+10), width(0) 265, front 266, 10 better t's, 12,086,574 evaluations, 13,139/s, 92,774 worse moves accepted (SA), 920 s
+[medium] GPU generation 3255: HV(20) 1,682,272 (+35), width(0) 265, front 266, 39 better t's, 12,114,671 evaluations, 11,785/s, 93,080 worse moves accepted (SA), 1028 s
+[medium] GPU generation 3261: HV(20) 1,682,313 (+41), width(0) 265, front 266, 45 better t's, 12,135,860 evaluations, 11,048/s, 93,271 worse moves accepted (SA), 1098 s
+[medium] GPU generation 3269: HV(20) 1,682,338 (+25), width(0) 265, front 266, 22 better t's, 12,164,469 evaluations, 10,490/s, 93,511 worse moves accepted (SA), 1160 s

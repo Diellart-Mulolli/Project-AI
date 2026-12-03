@@ -38,7 +38,8 @@ Search
   moves      move one vertex to another position in the order; half of the moves pick a vertex
              of the torso that has the maximum outdegree
   methods    hill climbing, simulated annealing, tabu search (localsearch/methods.py), each
-             with the same number of evaluations
+             with the same number of evaluations; and a genetic algorithm: a population of
+             20 orders, tournament selection, order crossover (OX), mutation = one move
   answer     from the archive, the 20 points that together give the largest hypervolume
 
 Graph file: PACE .gr format ("p tw n m", then one edge "u v" per line, vertices from 1) or a
@@ -151,7 +152,9 @@ def literal_outdegrees(graph, order):
 
 
 def width_curve(out):
-    """width[t] = largest outdegree at positions t..n-1 (suffix maximum)."""
+    """ESA widths: abort at any degree above 500, including before the threshold."""
+    if max(out, default=0) >= WIDTH_CAP:
+        return [WIDTH_CAP] * len(out)
     width, best = [0] * len(out), 0
     for i in range(len(out) - 1, -1, -1):
         best = max(best, out[i])
@@ -282,6 +285,16 @@ class TargetSearch:
         order.insert(j, v)
         return v, Order(self.graph, order)
 
+    def crossover(self, a, b, rng):
+        """Order crossover (OX): a random slice of parent a stays in place, the other positions
+        get the remaining vertices in the order they have in parent b."""
+        n = self.graph.n
+        i, j = sorted(rng.sample(range(n + 1), 2))
+        middle = a.order[i:j]
+        taken = set(middle)
+        rest = [v for v in b.order if v not in taken]
+        return Order(self.graph, rest[:i] + list(middle) + rest[i:])
+
 
 def target_thresholds(n, k):
     """k thresholds evenly spread over t = 0..n-1. The hypervolume with reference (n, r_w) is
@@ -305,10 +318,17 @@ def optimise(graph, method, budget, rng, starts=None, targets=20):
     ts = target_thresholds(graph.n, targets)
     per_target = max(budget // len(ts), 2)
     run = METHODS[method]
+    pool = list(starts or [])
     for t in ts:
         w, order = archive.best[t]
         problem = TargetSearch(graph, t, archive)
-        run(Order(graph, order), problem.neighbour, problem.score, rng, budget=per_target)
+        first = Order(graph, order)
+        if method == "ga":                       # first generation: the best order for t* and the starts
+            others = rng.sample(pool, min(len(pool), 19)) if pool else []
+            run(first, problem.neighbour, problem.score, rng, budget=per_target,
+                crossover=problem.crossover, population=[first] + others)
+        else:
+            run(first, problem.neighbour, problem.score, rng, budget=per_target)
     return archive
 
 

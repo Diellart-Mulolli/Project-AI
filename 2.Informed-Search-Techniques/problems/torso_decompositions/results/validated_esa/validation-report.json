@@ -1,0 +1,282 @@
+{
+  "validation_kind": "Official ESA evaluator downloaded from live evaluation-code URLs, executed locally; online service requires login",
+  "validated_at": "2026-12-03T22:25:19.497004+01:00",
+  "graphs": {
+    "easy": {
+      "passed": true,
+      "vectors": 20,
+      "score": -1821210.0,
+      "hv20": 1821210,
+      "file": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques/problems/torso_decompositions/results/validated_esa/easy.submission.json",
+      "sha256": "52294435d1aeecdd0e49cb9ee21a65fe7dd47a33ec2383c69482d146344dda7b",
+      "official_evaluator_url": "https://api.optimize.esa.int/media/problems/spoc-3-torso-decompositions-small-graph-1711380312223.py",
+      "official_evaluator_sha256": "5d64ac5d67c003d96675ce8e85c02cb9d6aefa85ba3c51f55e4a16530b9163e6",
+      "fitness_width_threshold": [
+        [
+          20,
+          0
+        ],
+        [
+          19,
+          846
+        ],
+        [
+          18,
+          849
+        ],
+        [
+          17,
+          854
+        ],
+        [
+          16,
+          867
+        ],
+        [
+          15,
+          871
+        ],
+        [
+          14,
+          881
+        ],
+        [
+          13,
+          886
+        ],
+        [
+          12,
+          987
+        ],
+        [
+          11,
+          996
+        ],
+        [
+          10,
+          1001
+        ],
+        [
+          9,
+          1019
+        ],
+        [
+          8,
+          1024
+        ],
+        [
+          7,
+          1035
+        ],
+        [
+          6,
+          1051
+        ],
+        [
+          5,
+          1070
+        ],
+        [
+          4,
+          1098
+        ],
+        [
+          3,
+          1105
+        ],
+        [
+          2,
+          1114
+        ],
+        [
+          1,
+          1328
+        ]
+      ]
+    },
+    "medium": {
+      "passed": true,
+      "vectors": 20,
+      "score": -1620326.0,
+      "hv20": 1620326,
+      "file": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques/problems/torso_decompositions/results/validated_esa/medium.submission.json",
+      "sha256": "7ca3b080961868203b9ee644c8567c865e0731f17209d2957bbc6fa0479c6098",
+      "official_evaluator_url": "https://api.optimize.esa.int/media/problems/spoc-3-torso-decompositions-medium-graph-1711380328535.py",
+      "official_evaluator_sha256": "cccfb1c19c794ce6d786b25bbee9a9830fc34ee8c4dcdffbeeec5119d6aa9b56",
+      "fitness_width_threshold": [
+        [
+          265,
+          0
+        ],
+        [
+          252,
+          1145
+        ],
+        [
+          239,
+          1158
+        ],
+        [
+          226,
+          1171
+        ],
+        [
+          213,
+          1184
+        ],
+        [
+          200,
+          1197
+        ],
+        [
+          187,
+          1210
+        ],
+        [
+          174,
+          1223
+        ],
+        [
+          161,
+          1236
+        ],
+        [
+          148,
+          1249
+        ],
+        [
+          135,
+          1262
+        ],
+        [
+          122,
+          1275
+        ],
+        [
+          109,
+          1288
+        ],
+        [
+          96,
+          1301
+        ],
+        [
+          82,
+          1315
+        ],
+        [
+          68,
+          1329
+        ],
+        [
+          54,
+          1343
+        ],
+        [
+          40,
+          1357
+        ],
+        [
+          26,
+          1371
+        ],
+        [
+          12,
+          1385
+        ]
+      ]
+    },
+    "hard": {
+      "passed": true,
+      "vectors": 20,
+      "score": -5363805.0,
+      "hv20": 5363805,
+      "file": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques/problems/torso_decompositions/results/validated_esa/hard.submission.json",
+      "sha256": "6ca9854e546ae59d105a337b467dd210c8d9d7d39d149430d112a8883c631bef",
+      "official_evaluator_url": "https://api.optimize.esa.int/media/problems/spoc-3-torso-decompositions-large-graph-1711380341869.py",
+      "official_evaluator_sha256": "5839d2e5acce5bd0c719946375acc16fb05d4ce67fcbc7f81d9a4a26dab3a782",
+      "fitness_width_threshold": [
+        [
+          499,
+          0
+        ],
+        [
+          463,
+          36
+        ],
+        [
+          427,
+          72
+        ],
+        [
+          397,
+          109
+        ],
+        [
+          370,
+          172
+        ],
+        [
+          341,
+          243
+        ],
+        [
+          318,
+          302
+        ],
+        [
+          288,
+          390
+        ],
+        [
+          265,
+          476
+        ],
+        [
+          252,
+          544
+        ],
+        [
+          223,
+          665
+        ],
+        [
+          205,
+          787
+        ],
+        [
+          195,
+          903
+        ],
+        [
+          182,
+          1032
+        ],
+        [
+          169,
+          1259
+        ],
+        [
+          164,
+          1414
+        ],
+        [
+          133,
+          2287
+        ],
+        [
+          100,
+          2325
+        ],
+        [
+          67,
+          2358
+        ],
+        [
+          33,
+          2392
+        ]
+      ]
+    }
+  }
+}

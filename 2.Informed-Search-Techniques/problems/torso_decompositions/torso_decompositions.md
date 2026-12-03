@@ -14,6 +14,19 @@ Problem page: <https://optimise.esa.int/challenge/spoc-3-torso-decompositions/Ab
 Code: [torso_decompositions.py](torso_decompositions.py), the metaheuristics in
 [localsearch/methods.py](../../localsearch/methods.py).
 
+**Course lens** ([course README](https://github.com/adrianymeri/Artificial-Intelligence-2026/blob/main/README.md),
+section 5, Metaheuristics: Local Search; full answers in [docs/theory.md](../../docs/theory.md#section-5-metaheuristics-local-search)):
+
+| Learning outcome | Here |
+|---|---|
+| initial solution | min-degree order, plus orders with random tie-breaking |
+| evaluation function | width(t\*) + (torso vertices at that width)/(n + 1) |
+| neighbourhood | move one vertex to another position |
+| why and when local search | n! orders, only the final order matters, no complete method can finish |
+| Hill-Climbing | hill climbing with sideways moves and a patience limit |
+| Genetic Algorithms | population 20, tournament selection, order crossover, mutation = one move |
+| use local search for a problem | all methods on the ESA graphs with the same number of evaluations |
+
 ## Model and representation
 
 | | |
@@ -32,6 +45,12 @@ The torso relaxes that: the first t vertices are set aside, and only the rest mu
 width. The fill those t vertices caused still counts against the torso.
 
 ## Objective functions
+
+**ESA validator correction (3 December 2026).** The official evaluator aborts an order as
+soon as any elimination degree exceeds 500, even before the selected threshold t. Such an
+order has width 501 for every threshold. CPU and GPU scoring now apply this rule, and
+version-2 training checkpoints rebuild older archives from their saved orders. Historical
+results below predate this correction and must be revalidated before leaderboard comparison.
 
 - **Two objectives, both minimised:** t (that is, maximise the torso size n − t) and the width.
   They conflict: a bigger torso holds more vertices whose outdegree counts.
@@ -83,7 +102,7 @@ Example from the problem page (`--example`), order [0, 1, 2, 4, 5, 3, 6, 8, 9, 7
 | Targets | 20 thresholds t\* = 0, n/20, 2n/20, …; one run per target, each starting from the best order known for that t\* |
 | Score | width(t\*) + (torso vertices with that width) / (n + 1): the second term breaks ties, so taking one vertex off the maximum counts as progress although the width is unchanged |
 | Move | take one vertex to another position; half of the moves pick a torso vertex with the maximum outdegree |
-| Methods | **hill climbing** (accepts equal or better; stops after 200 neighbours without a strict improvement), **simulated annealing** (accepts a worse neighbour with probability e^(−Δ/T), T from 1 to 0.01), **tabu search** (best of 10 sampled neighbours, the moved vertex tabu for 7 steps, aspiration) |
+| Methods | **hill climbing** (accepts equal or better; stops after 200 neighbours without a strict improvement), **simulated annealing** (accepts a worse neighbour with probability e^(−Δ/T), T from 1 to 0.01), **tabu search** (best of 10 sampled neighbours, the moved vertex tabu for 7 steps, aspiration), **genetic algorithm** (population 20: the best order for t\* and 19 randomised starts; tournament of 3; order crossover OX keeps a slice of one parent and fills the rest in the other parent's order; mutation = one move with probability 0.3; the 2 best survive) |
 | Answer | from the archive, the 20 points that together give the largest hypervolume (greedy), written as the challenge's JSON with `--submit` |
 
 All three methods get the same number of score evaluations.
@@ -103,8 +122,9 @@ evaluations per method:
 | min-degree | 1 | 21 | 1,814,519 | 1,814,518 | 20 | 0.0 |
 | + 300 randomised | 301 | 20 | 1,815,856 | 1,815,856 | 19 | 2.4 |
 | then hill climbing | 10,000 | 20 | 1,815,878 | 1,815,878 | 19 | 7.9 |
-| then simulated annealing | 10,000 | 20 | **1,815,918** | **1,815,918** | 19 | 16.4 |
+| then simulated annealing | 10,000 | 20 | 1,815,918 | 1,815,918 | 19 | 16.4 |
 | then tabu search | 10,000 | 20 | 1,815,877 | 1,815,877 | 19 | 16.0 |
+| then genetic algorithm | 10,000 | 20 | **1,816,675** | **1,816,675** | 19 | 23.8 |
 
 **medium.gr** (`medium-graph`, 1,399 vertices, 13,799 edges), 40 randomised starts, 4,000
 evaluations per method:
@@ -113,9 +133,10 @@ evaluations per method:
 |---|---|---|---|---|---|---|
 | min-degree | 1 | 286 | 1,599,241 | 1,597,151 | 285 | 0.0 |
 | + 40 randomised | 41 | 272 | 1,614,928 | 1,613,040 | 271 | 11.4 |
-| then hill climbing | 4,000 | 272 | **1,615,232** | **1,613,284** | 271 | 34.3 |
+| then hill climbing | 4,000 | 272 | 1,615,232 | 1,613,284 | 271 | 34.3 |
 | then simulated annealing | 4,000 | 272 | 1,615,183 | 1,613,244 | 271 | 34.1 |
 | then tabu search | 4,000 | 272 | 1,615,090 | 1,613,159 | 271 | 32.4 |
+| then genetic algorithm | 4,000 | 272 | **1,618,330** | **1,616,404** | 271 | 46.1 |
 
 Commands:
 `python3 problems/torso_decompositions/torso_decompositions.py --graph problems/torso_decompositions/data/easy.gr --starts 300 --budget 10000 --submit easy.json`
@@ -131,13 +152,17 @@ What the numbers say:
 - **The randomised starts do most of the work.** Breaking min-degree's ties at random lowered
   width(0) from 20 to 19 on easy and from 285 to 271 on medium. That is +1,337 and +15,889 in
   hypervolume.
-- **The local search adds little.** After the starts, the metaheuristics add +62 on easy and
-  +244 on medium. They improve the steps of the staircase, but never width(0).
+- **Single moves add little.** After the starts, hill climbing, annealing and tabu search add
+  +21 to +62 on easy and +119 to +244 on medium. They improve the steps of the staircase, but
+  never width(0).
 - **Why:** the width is a maximum over hundreds of vertices, and one move of one vertex seldom
   lowers it. The tie-breaking score turns that plateau into a slope, but a slow one.
-- **The three methods are close:** annealing was best on easy, hill climbing on medium.
-- **Next step:** a stronger neighbourhood, or a better constructive heuristic such as min-fill,
-  would pay more than more evaluations.
+- **The genetic algorithm is the best method on both graphs:** +819 on easy and +3,364 on
+  medium, with the same number of evaluations. Order crossover recombines whole blocks of two
+  good orders, a jump single moves cannot make, and moves the steps of the staircase far left
+  (medium: width 263 at t = 1,001 instead of 267 at t = 1,082).
+- **None of them lowers width(0)** after the starts. A better constructive heuristic, such as
+  min-fill, would be the next step for that point.
 
 ### A random graph
 
@@ -151,7 +176,11 @@ A random connected graph with 300 vertices and 749 edges (`python3 …/torso_dec
 | then hill climbing | 3,000 | 82 | 69,114 | 68,971 | 81 |
 | then simulated annealing | 3,000 | 82 | **69,147** | **69,004** | 81 |
 | then tabu search | 3,000 | 82 | 69,119 | 68,974 | 81 |
+| then genetic algorithm | 3,000 | 82 | 69,058 | 68,919 | 81 |
 
-The same picture as on the ESA graphs:
-- the width only drops near the end of the order, where the torso gets small;
-- the randomised starts give most of the gain, and the local search adds a little on top.
+- **Same picture as on the ESA graphs:** the width only drops near the end of the order, where
+  the torso gets small, and the randomised starts give most of the gain.
+- **One difference:** here the genetic algorithm does **not** win (annealing does). Its first
+  generation comes from only 30 starts, and the graph is small. On the ESA graphs, with 300 and
+  40 starts, crossover has more varied good orders to combine. A method's ranking depends on
+  the instance and the settings, which is why the methods are compared on equal budgets.

@@ -1,0 +1,40 @@
+{
+  "pid": 74620,
+  "command": [
+    "/home/fndr/Desktop/AI/Project-AI/.venv/bin/python",
+    "-u",
+    "problems/torso_decompositions/train.py",
+    "hard",
+    "medium",
+    "easy",
+    "--gpu",
+    "--minutes",
+    "60",
+    "--targets",
+    "40",
+    "--sa",
+    "24",
+    "--hc",
+    "8",
+    "--sample",
+    "32",
+    "--workers",
+    "4",
+    "--seed",
+    "20261203"
+  ],
+  "cwd": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques",
+  "log": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques/problems/torso_decompositions/results/runs/20261203-221007/training.log",
+  "minutes_per_graph": 60,
+  "order": [
+    "hard",
+    "medium",
+    "easy"
+  ],
+  "methods": [
+    "simulated annealing",
+    "hill climbing",
+    "tabu search"
+  ],
+  "started_at": "2026-12-03T22:10:07.125896+01:00"
+}

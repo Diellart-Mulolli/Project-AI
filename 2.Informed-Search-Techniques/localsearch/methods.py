@@ -16,6 +16,10 @@ Tabu search         look at `sample` random neighbours and move to the best one 
                     is not tabu, even when it is worse; the moved item stays tabu for `tenure`
                     steps; a tabu move is still allowed when it beats the best score so far
                     (aspiration)
+Genetic algorithm  a population instead of one state: each generation keeps the `elite` best,
+                    and fills up with children of two parents chosen by tournament (the best
+                    of `tournament` random individuals), made by `crossover` and changed by a
+                    mutation (one neighbour step) with probability `mutation`
 Every method keeps the best state it has seen and counts score evaluations, so methods can be
 compared with the same evaluation budget.
 """
@@ -111,4 +115,40 @@ def tabu_search(start, neighbour, score, rng, budget=1000, sample=10, tenure=7):
     return res
 
 
-METHODS = {"hc": hill_climbing, "sa": simulated_annealing, "tabu": tabu_search}
+def genetic_algorithm(start, neighbour, score, rng, budget=1000, crossover=None, population=None,
+                      size=20, tournament=3, mutation=0.3, elite=2):
+    """`population` = the first generation (default: `start` and random neighbours of it);
+    `crossover(a, b, rng)` makes a child of two parents (default: a copy of the first)."""
+    t0 = time.perf_counter()
+    res = Result("genetic algorithm")
+    pop = list(population or [start])[:size]
+    while len(pop) < size:
+        pop.append(neighbour(rng.choice(pop), rng)[1])
+    scored = []
+    for x in pop:
+        if res.evaluations >= budget:
+            break
+        value = score(x)
+        res.see(x, value)
+        scored.append((value, x))
+
+    def pick():
+        group = rng.sample(scored, min(tournament, len(scored)))
+        return min(group, key=lambda p: p[0])[1]
+
+    while res.evaluations < budget:
+        ranked = sorted(scored, key=lambda p: p[0])
+        new = ranked[:elite]
+        while len(new) < size and res.evaluations < budget:
+            child = crossover(pick(), pick(), rng) if crossover else pick()
+            if rng.random() < mutation:
+                child = neighbour(child, rng)[1]
+            value = score(child)
+            res.see(child, value)
+            new.append((value, child))
+        scored = new
+    res.seconds = time.perf_counter() - t0
+    return res
+
+
+METHODS = {"hc": hill_climbing, "sa": simulated_annealing, "tabu": tabu_search, "ga": genetic_algorithm}

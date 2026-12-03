@@ -14,7 +14,12 @@ Methods
           (minimum remaining values; ties: the one in most constraints)
   mac     MRV + maintaining arc consistency: after each assignment run AC-3 (generalised to
           n-ary constraints) until no domain changes
+
+min_conflicts() is the local-search alternative: start from a complete assignment, then
+repeatedly take a variable of a violated constraint and give it the value with the fewest
+violations (the min-conflict heuristic).
 """
+import random
 import time
 from collections import deque
 
@@ -29,9 +34,20 @@ class Constraint:
     def revise(self, domains):
         raise NotImplementedError
 
+    def violations(self, assignment):
+        """How badly a complete assignment breaks the constraint (0 = satisfied)."""
+        return 0 if self.consistent(assignment) else 1
+
 
 class AllDifferent(Constraint):
     """No two variables of the scope take the same value."""
+
+    def violations(self, assignment):
+        count = {}
+        for v in self.scope:
+            if v in assignment:
+                count[assignment[v]] = count.get(assignment[v], 0) + 1
+        return sum(k * (k - 1) // 2 for k in count.values())       # pairs with the same value
 
     def consistent(self, assignment):
         seen = set()
@@ -65,6 +81,12 @@ class SumAllDifferent(Constraint):
     def __init__(self, scope, total):
         super().__init__(scope)
         self.total = total
+
+    def violations(self, assignment):
+        values = [assignment[v] for v in self.scope if v in assignment]
+        same = sum(k * (k - 1) // 2 for k in (values.count(x) for x in set(values)))
+        off = abs(self.total - sum(values)) if len(values) == len(self.scope) else 0
+        return same + off                                         # repeated digits + distance to the sum
 
     def consistent(self, assignment):
         values = [assignment[v] for v in self.scope if v in assignment]
@@ -239,5 +261,62 @@ def solve(csp, method="mac", order=None, value_order=None, limit=1, budget=None,
             trace.append((var, val, ok))
 
     search(domains)
+    res.seconds = time.perf_counter() - t0
+    return res
+
+
+class MinConflictsResult:
+    def __init__(self):
+        self.solution = None
+        self.assignment = None
+        self.steps = 0
+        self.conflicts = None               # total violations at the end (0 = solved)
+        self.history = []                   # total violations after each step
+        self.seconds = 0.0
+
+
+def min_conflicts(csp, rng=None, max_steps=10_000, fixed=None, walk=0.02):
+    """Min-conflicts local search. `fixed` variables keep their value; with probability `walk`
+    a random value is chosen instead of the best one, to leave plateaus."""
+    t0 = time.perf_counter()
+    rng = rng or random.Random(1)
+    res = MinConflictsResult()
+    fixed = dict(fixed or {})
+    assignment = {v: fixed.get(v, rng.choice(sorted(csp.domains[v]))) for v in csp.variables}
+    free = [v for v in csp.variables if v not in fixed]
+    viol = {id(c): c.violations(assignment) for c in csp.constraints}
+    weight = {v: sum(viol[id(c)] for c in csp.of[v]) for v in csp.variables}
+    total = sum(viol.values())
+    res.history.append(total)
+    while total > 0 and res.steps < max_steps:
+        conflicted = [v for v in free if weight[v] > 0]
+        if not conflicted:
+            break
+        var = rng.choice(conflicted)
+        values = sorted(csp.domains[var])
+        if rng.random() < walk:
+            best = rng.choice(values)
+        else:
+            scores = []
+            for val in values:
+                assignment[var] = val
+                scores.append(sum(c.violations(assignment) for c in csp.of[var]))
+            low = min(scores)
+            best = rng.choice([val for val, sc in zip(values, scores) if sc == low])
+        assignment[var] = best
+        touched = set()
+        for c in csp.of[var]:
+            new = c.violations(assignment)
+            total += new - viol[id(c)]
+            viol[id(c)] = new
+            touched.update(c.scope)
+        for w in touched:
+            weight[w] = sum(viol[id(c)] for c in csp.of[w])
+        res.steps += 1
+        res.history.append(total)
+    res.assignment = assignment
+    res.conflicts = total
+    if total == 0:
+        res.solution = dict(assignment)
     res.seconds = time.perf_counter() - t0
     return res

@@ -9,6 +9,22 @@ assignment has its own folder:
 | [Detyra 1](#detyra-1--uninformed-search-techniques) | `1.Uninformed-Search-Techniques/` | uninformed search (BFS, DFS, IDDFS, backtracking) on six classic problems | complete |
 | [Detyra 2](#detyra-2--informed-search-techniques-csp-and-sat) | `2.Informed-Search-Techniques/` | A*, SAT, constraint programming and metaheuristics | implemented, due 3 December 2026 |
 
+## The course's learning outcomes
+
+The [course README](https://github.com/adrianymeri/Artificial-Intelligence-2026/blob/main/README.md)
+(*Inteligjenca Artificiale 2026/27*, exercises) lists the learning outcomes of seven sections.
+This project covers sections 1–6:
+
+| Course section | Where | Shown with |
+|---|---|---|
+| 1. Introduction to AI | [intro.md](1.Uninformed-Search-Techniques/docs/intro.md) | definitions of AI, the Turing test, history, agents |
+| 2. Problem solving: basic concepts | [Detyra 1 theory.md](1.Uninformed-Search-Techniques/docs/theory.md), [Detyra 2 theory.md](2.Informed-Search-Techniques/docs/theory.md#section-2-basic-concepts-applied-to-detyra-2) | search spaces of SAT, TSP, Graph Coloring, Sudoku, N-Queens; representation, hard vs soft constraints, objective vs evaluation function for every problem |
+| 3. Uninformed techniques | [Detyra 1](1.Uninformed-Search-Techniques/docs/theory.md) | search trees, BFS, DFS, IDDFS, exact worst-case node counts |
+| 4. Informed techniques | [Detyra 2 theory.md § 4](2.Informed-Search-Techniques/docs/theory.md#section-4-informed-techniques) | Blocked N-Queens: greedy best-first, A*, admissible heuristics, dominance and b\* |
+| 5. Metaheuristics: local search | [§ 5](2.Informed-Search-Techniques/docs/theory.md#section-5-metaheuristics-local-search) | Torso: hill climbing, genetic algorithm, simulated annealing, tabu search |
+| 6. CSP (and SAT) | [§ 6](2.Informed-Search-Techniques/docs/theory.md#section-6-constraint-satisfaction-problems) | Killer Sudoku, Guest Seating, N-Queens as a CSP: propagation, backtracking, forward checking, MRV, min-conflicts, CSP → CNF, GSAT, WalkSAT |
+| 7. Adversarial search and games | — | not part of Detyra 1 or 2 |
+
 ## Requirements
 
 Python 3.8 or newer. Only the standard library is used, so [requirements.txt](requirements.txt)
@@ -43,10 +59,11 @@ Project-AI/
     │   ├── guest_seating/           guest_seating.py (SAT formula, DPLL), guest_seating.md
     │   ├── killer_sudoku/           killer_sudoku.py (CSP), puzzles.txt, killer_sudoku.md
     │   └── torso_decompositions/    torso_decompositions.py (metaheuristics), data/ (ESA graphs), torso_decompositions.md
-    ├── search/astar.py              A*: heap ordered by (f, h, insertion), closed set, re-opening
-    ├── sat/                         cnf.py (cardinality encodings, DIMACS), dpll.py, walksat.py
-    ├── csp/solver.py                backtracking, forward checking, MRV, AC-3
-    ├── localsearch/methods.py       hill climbing, simulated annealing, tabu search
+    ├── search/astar.py              A* and greedy best-first; effective branching factor b*
+    ├── csp/solver.py                backtracking, forward checking, MRV, AC-3, min-conflicts
+    ├── docs/theory.md               course sections 4–6: every learning outcome, where it is shown
+    ├── sat/                         cnf.py (cardinality encodings, DIMACS), dpll.py, gsat.py, walksat.py
+    ├── localsearch/methods.py       hill climbing, simulated annealing, tabu search, genetic algorithm
     ├── ui/                          the browser UI: app.py (server), static/ (page)
     └── tests/                       one test file per package
 ```
@@ -294,7 +311,7 @@ properties (fully observable, deterministic, static, …) that make offline sear
 **Course assignment** ([Detyra2.md](https://github.com/adrianymeri/Artificial-Intelligence-2026/blob/main/Detyra2.md),
 *Teknikat e Informuara të Kërkimit*), due 3 December 2026.
 
-**Status:** all four problems are implemented, documented and tested. Torso runs on the ESA graphs easy.gr and medium.gr (in `problems/torso_decompositions/data/`, GPL-3.0).
+**Status:** all four problems are implemented, documented and tested. Torso runs on the ESA graphs easy.gr, medium.gr and hard.gr (in `problems/torso_decompositions/data/`, GPL-3.0).
 
 | # | Problem | Method | What the assignment asks | Document |
 |---|---|---|---|---|
@@ -310,15 +327,21 @@ cd 2.Informed-Search-Techniques
 python3 problems/blocked_queens/blocked_queens.py                  # the page's 4 x 4 example with A* (h4)
 python3 problems/blocked_queens/blocked_queens.py --walls           # blocked squares also stop attacks
 python3 problems/blocked_queens/blocked_queens.py --n 8 --heuristic all
-python3 problems/blocked_queens/blocked_queens.py --experiment      # h vs h*, A* with h0..h4, both versions
+python3 problems/blocked_queens/blocked_queens.py --n 8 --greedy    # greedy best-first search (f = h)
+python3 problems/blocked_queens/blocked_queens.py --n 100 --min-conflicts   # the board as a CSP, min-conflicts
+python3 problems/blocked_queens/blocked_queens.py --experiment      # h vs h*, A* and greedy with h0..h4, b*
 python3 problems/guest_seating/guest_seating.py                     # 100 guests: SAT formula and DPLL
 python3 problems/guest_seating/guest_seating.py --unsat             # 11 guests who must sit together: UNSAT
 python3 problems/guest_seating/guest_seating.py --dimacs seating.cnf
+python3 problems/guest_seating/guest_seating.py --tables 4 --seats 5 --apart 20 --together 4 --local   # + GSAT, WalkSAT
 python3 problems/killer_sudoku/killer_sudoku.py                     # single-cell cages first, then MAC
-python3 problems/killer_sudoku/killer_sudoku.py --compare           # bt, fc, fc+mrv, mac
+python3 problems/killer_sudoku/killer_sudoku.py --compare           # bt, fc, fc+mrv, mac; propagation only; min-conflicts
 python3 problems/torso_decompositions/torso_decompositions.py --example
-python3 problems/torso_decompositions/torso_decompositions.py       # random graph: hill climbing, annealing, tabu
+python3 problems/torso_decompositions/torso_decompositions.py       # random graph: hill climbing, annealing, tabu, GA
 python3 problems/torso_decompositions/torso_decompositions.py --graph problems/torso_decompositions/data/easy.gr --starts 300 --budget 10000 --submit easy.json
+python3 problems/torso_decompositions/train.py easy medium hard --minutes 30   # training: annealing, tabu, hill climbing
+../.venv/bin/python problems/torso_decompositions/train.py hard --gpu --minutes 30   # the same on the NVIDIA GPU (gpu.py)
+python3 problems/torso_decompositions/train.py easy medium hard --report      # the saved best 20 and their hypervolume
 python3 ui/app.py                                                   # the UI (http://127.0.0.1:8001)
 python3 -m unittest discover tests -v                               # all Detyra 2 tests
 ```
@@ -334,19 +357,43 @@ in the same style as the Detyra 1 UI:
 
 | Tab | Centre | Right |
 |---|---|---|
-| Blocked N-Queens | the board in either version; replays A*'s solution move by move, with the attacking pairs, g and h1–h4 of each board | every heuristic: moves, expanded states, frontier, ms; h compared with the exact h\* (n ≤ 7); f = g + h of every expanded state |
-| Guest Seating | the tables with every guest; hover a guest to see who must sit with them (green) or apart (red) | variables, clauses per condition, DPLL decisions / propagations / conflicts; men and women per table |
-| Killer Sudoku | the cages; the single-cell cages are placed first, then the search is replayed: values kept, rejected and cleared | nodes and rejections of bt, fc, fc+mrv and mac; filled cells during the search (every drop is backtracking) |
-| Torso | the Pareto fronts (t, width) of min-degree, the randomised starts and each metaheuristic; for the page's example, the order with its fill edges and a slider for t | hypervolume of the front and of the 20 submitted points; gain over min-degree; the 20 points |
+| Blocked N-Queens | the board in either version; replays the solution of A* or greedy best-first move by move, with the attacking pairs, g and h1–h4 of each board | every heuristic with A* and greedy: moves, expanded states, b\*; h compared with the exact h\* (n ≤ 7); min-conflicts on the same board as a CSP; f (or h) of every expanded state |
+| Guest Seating | the tables with every guest; hover a guest to see who must sit with them (green) or apart (red) | variables, clauses per condition, DPLL decisions / propagations / conflicts; GSAT and WalkSAT on the same CNF (up to 30 guests); men and women per table |
+| Killer Sudoku | the cages; the single-cell cages are placed first, then the search is replayed: values kept, rejected and cleared | nodes and rejections of bt, fc, fc+mrv and mac; propagation only and min-conflicts (without search); filled cells during the search (every drop is backtracking) |
+| Torso | the Pareto fronts (t, width) of min-degree, the randomised starts and each metaheuristic (hill climbing, annealing, tabu, genetic algorithm); for the page's example, the order with its fill edges and a slider for t | hypervolume of the front and of the 20 submitted points; gain over min-degree; the 20 points |
 
-Keyboard: `1`–`4` problem, `Space` play, `←` `→` step, `Home` `End`.
+As on the Detyra 1 page:
+- a **Search / Solution** switch and **▶ play solution**: replay the search (A*'s expanded boards,
+  DPLL's decisions and conflicts on the tables, the CSP trace) or play the solution (the moves,
+  the guests seated one by one, the grid filled, the 20 submitted Torso vectors);
+- the **Python value** of the shown state, clickable for the whole value;
+- a **full comparison** pop-up (click the chart, or `C`) with a card per method, a large chart
+  with a hover read-out and a linear / log axis;
+- the start-up effects, played with [anime.js](https://animejs.com) (loaded from cdnjs; offline, a
+  CSS version plays instead): queens placed and their attacks drawn, tables set and chairs filled.
+
+Problem-specific views:
+- **Guest seating, UNSAT:** every DPLL step is explained from the run itself: the heuristic's
+  choice (the open tables and their counts), the clause that failed at each conflict, and the
+  reason no seating can exist (for example a group of guests chained by together pairs that is
+  larger than a table), confirmed by DPLL trying every table for the first guest.
+- **Torso, hypervolume:** the area the 20 points dominate is shaded, and the Solution mode shows
+  each point's slab (t<sub>i+1</sub> − t<sub>i</sub>) × (r<sub>w</sub> − w<sub>i</sub>), also to scale.
+- **Torso, Build:** the ESA challenge says the order shows "parts of the structure that can be
+  assembled concurrently". Each block's parent is its earliest later neighbour after the fill;
+  the parents form the elimination tree, and all blocks of a round are assembled at the same time
+  (ESA easy: 1,357 blocks in 72–100 rounds instead of 1,357 steps).
+
+The seating tab also opens a full window with the **sequential counter as a circuit**: switch
+inputs on and off and watch the counters, the ∧ gates and the clause that breaks past k.
+Keyboard: `1`–`4` problem, `Space` play, `←` `→` step, `Home` `End`, `S` search / solution / build, `C` comparison.
 
 | Problem | Main result |
 |---|---|
-| Blocked N-Queens | h1–h3 overestimate h\* on 36–100 % of random states; the proposed h4 never does, and A* with h4 always returns the fewest moves |
-| Guest seating | 100 guests: 1,000 variables x[g,t] + 15,780 counter variables, 40,010 clauses; DPLL seats everyone in 0.65 s and proves the 11-guest chain UNSAT in 0.03 s |
-| Killer Sudoku | hard puzzles: plain backtracking runs out of 100,000 nodes, forward checking needs 1,500–7,700, MAC 71–209 |
-| Torso | ESA medium.gr: randomised min-degree starts lower width(0) from 285 to 271 (hypervolume 1,599,241 → 1,614,928); hill climbing then reaches 1,615,232. The local search adds little: the width is a maximum, so moves sit on plateaus |
+| Blocked N-Queens | h1–h3 overestimate h\* on 36–100 % of random states; the proposed h4 never does, and A* with h4 always returns the fewest moves (b\* 3.55 against 11.45 for h0); greedy best-first returns longer solutions; min-conflicts solves a 100 × 100 board in 159 steps |
+| Guest seating | 100 guests: 1,000 variables x[g,t] + 15,780 counter variables, 40,010 clauses; DPLL seats everyone in 0.65 s and proves the 11-guest chain UNSAT in 0.03 s; WalkSAT solves 20–30 guests, GSAT stalls |
+| Killer Sudoku | hard puzzles: plain backtracking runs out of 100,000 nodes, forward checking needs 1,500–7,700, MAC 71–209; propagation alone fixes only 14–17 cells; min-conflicts gets stuck |
+| Torso | ESA medium.gr: randomised min-degree starts lower width(0) from 285 to 271; then the genetic algorithm is the best metaheuristic (hypervolume of the 20 points 1,613,040 → 1,616,404, against +244 for hill climbing): crossover jumps where single moves sit on plateaus |
 
 The Albanian title says *informed* search, while the English words in brackets say "Uninformed
 Search Techniques". A* with heuristics is informed search, so the folder name follows the

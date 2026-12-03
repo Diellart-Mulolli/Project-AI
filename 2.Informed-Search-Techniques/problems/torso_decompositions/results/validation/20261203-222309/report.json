@@ -1,0 +1,189 @@
+{
+  "easy": {
+    "file": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques/problems/torso_decompositions/results/validation/20261203-222309/easy.submission.json",
+    "sha256": "52294435d1aeecdd0e49cb9ee21a65fe7dd47a33ec2383c69482d146344dda7b",
+    "vectors": 20,
+    "local_hv": 1821210,
+    "esa_rule_hv": 1821210,
+    "early_stop_mismatches": []
+  },
+  "medium": {
+    "file": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques/problems/torso_decompositions/results/validation/20261203-222309/medium.submission.json",
+    "sha256": "d9e1fd71c51400b98daac59c163deba9dedc87fc0eafe1a27b97519a595148fe",
+    "vectors": 20,
+    "local_hv": 1682338,
+    "esa_rule_hv": 1586466,
+    "early_stop_mismatches": [
+      {
+        "vector": 1,
+        "t": 748,
+        "full_width": 611,
+        "local_width": 244,
+        "official_width": 501
+      },
+      {
+        "vector": 2,
+        "t": 769,
+        "full_width": 656,
+        "local_width": 226,
+        "official_width": 501
+      },
+      {
+        "vector": 3,
+        "t": 788,
+        "full_width": 643,
+        "local_width": 209,
+        "official_width": 501
+      },
+      {
+        "vector": 4,
+        "t": 807,
+        "full_width": 656,
+        "local_width": 194,
+        "official_width": 501
+      },
+      {
+        "vector": 5,
+        "t": 836,
+        "full_width": 658,
+        "local_width": 172,
+        "official_width": 501
+      },
+      {
+        "vector": 6,
+        "t": 860,
+        "full_width": 672,
+        "local_width": 160,
+        "official_width": 501
+      },
+      {
+        "vector": 7,
+        "t": 882,
+        "full_width": 646,
+        "local_width": 153,
+        "official_width": 501
+      },
+      {
+        "vector": 8,
+        "t": 936,
+        "full_width": 662,
+        "local_width": 146,
+        "official_width": 501
+      },
+      {
+        "vector": 9,
+        "t": 979,
+        "full_width": 636,
+        "local_width": 130,
+        "official_width": 501
+      },
+      {
+        "vector": 10,
+        "t": 1023,
+        "full_width": 650,
+        "local_width": 124,
+        "official_width": 501
+      },
+      {
+        "vector": 11,
+        "t": 1055,
+        "full_width": 708,
+        "local_width": 116,
+        "official_width": 501
+      },
+      {
+        "vector": 12,
+        "t": 1154,
+        "full_width": 690,
+        "local_width": 105,
+        "official_width": 501
+      },
+      {
+        "vector": 13,
+        "t": 1178,
+        "full_width": 693,
+        "local_width": 93,
+        "official_width": 501
+      },
+      {
+        "vector": 14,
+        "t": 1202,
+        "full_width": 689,
+        "local_width": 81,
+        "official_width": 501
+      },
+      {
+        "vector": 15,
+        "t": 1232,
+        "full_width": 671,
+        "local_width": 69,
+        "official_width": 501
+      },
+      {
+        "vector": 16,
+        "t": 1259,
+        "full_width": 663,
+        "local_width": 56,
+        "official_width": 501
+      },
+      {
+        "vector": 17,
+        "t": 1298,
+        "full_width": 648,
+        "local_width": 40,
+        "official_width": 501
+      },
+      {
+        "vector": 18,
+        "t": 1346,
+        "full_width": 644,
+        "local_width": 27,
+        "official_width": 501
+      },
+      {
+        "vector": 19,
+        "t": 1373,
+        "full_width": 650,
+        "local_width": 15,
+        "official_width": 501
+      }
+    ]
+  },
+  "hard": {
+    "file": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques/problems/torso_decompositions/results/validation/20261203-222309/hard.submission.json",
+    "sha256": "b6ef4bb8f43bea26108ccde02edb035941d15bf147387c7d1f961a7b087b130e",
+    "vectors": 20,
+    "local_hv": 5372479,
+    "esa_rule_hv": 5352763,
+    "early_stop_mismatches": [
+      {
+        "vector": 16,
+        "t": 2112,
+        "full_width": 699,
+        "local_width": 141,
+        "official_width": 501
+      },
+      {
+        "vector": 17,
+        "t": 2244,
+        "full_width": 760,
+        "local_width": 103,
+        "official_width": 501
+      },
+      {
+        "vector": 18,
+        "t": 2335,
+        "full_width": 1335,
+        "local_width": 63,
+        "official_width": 501
+      },
+      {
+        "vector": 19,
+        "t": 2375,
+        "full_width": 1375,
+        "local_width": 25,
+        "official_width": 501
+      }
+    ]
+  }
+}

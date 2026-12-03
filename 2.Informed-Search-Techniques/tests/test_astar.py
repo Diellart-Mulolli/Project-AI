@@ -6,7 +6,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from search.astar import astar                 # noqa: E402
+from search.astar import astar, effective_branching_factor, greedy_best_first    # noqa: E402
 
 # a small weighted graph: the cheapest path S -> G is S-B-C-G with cost 6
 GRAPH = {"S": [("A", 1), ("B", 2)], "A": [("G", 9)], "B": [("C", 2)], "C": [("G", 2)], "G": []}
@@ -59,6 +59,18 @@ class AStarTest(unittest.TestCase):
         self.assertFalse(r.found)
         self.assertTrue(r.stopped)
         self.assertEqual(r.expanded, 50)
+
+    def test_greedy_best_first_is_not_optimal(self):
+        bad = {"S": 3, "A": 1, "B": 2, "C": 1, "G": 0}       # h prefers A, whose edge to G costs 9
+        r = greedy_best_first("S", successors, lambda s: s == "G", lambda s: bad[s])
+        self.assertTrue(r.found)
+        self.assertEqual(r.states, ["S", "A", "G"])
+        self.assertEqual(r.cost, 10)                         # path cost 10, the optimum is 6
+
+    def test_effective_branching_factor(self):
+        self.assertAlmostEqual(effective_branching_factor(52, 5), 1.92, places=2)   # AIMA's example
+        self.assertEqual(effective_branching_factor(6, 6), 1.0)
+        self.assertIsNone(effective_branching_factor(10, 0))
 
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ from problems.blocked_queens import blocked_queens as bq                  # noqa
 from problems.guest_seating import guest_seating as gs                    # noqa: E402
 from problems.killer_sudoku import killer_sudoku as ks                    # noqa: E402
 from problems.torso_decompositions import torso_decompositions as td      # noqa: E402
-from search.astar import astar                                             # noqa: E402
+from search.astar import astar, effective_branching_factor, greedy_best_first  # noqa: E402
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 FILES = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/style.css": "style.css"}
@@ -61,7 +61,8 @@ PROBLEMS = {
             slider("n", "Board size n", 4, 10, 8),
             slider("density", "Blocked squares", 0, 30, 15, 5, "%"),
             slider("seed", "Random board", 1, 20, 1),
-            radio("heuristic", "Replay A* with", [[h, h] for h in bq.HEURISTICS], "h4"),
+            radio("search", "Search", [["astar", "A*"], ["greedy", "greedy best-first"]], "astar"),
+            radio("heuristic", "Heuristic", [[h, h] for h in bq.HEURISTICS], "h4"),
         ],
         "model": [
             ["Model", """
@@ -128,10 +129,19 @@ again against the instance, independently of the formula.</p>"""],
 <tr><td>6</td><td>gender ±D</td><td>men ≤ ⌊(S+D)/2⌋, women ≤ S − ⌈(S−D)/2⌉</td></tr></table>
 <p>G = T·S, so every table is full and |men − women| = |2·men − S| ≤ D. For S = 10, D = 3: 4–6 men.</p>"""],
             ["Counter", """
-<p><b>Sequential counter</b> (Sinz 2005) for Σ x<sub>i</sub> ≤ k: s[i][j] = "at least j of x₁…x<sub>i</sub> are true".</p>
-<ul><li>(¬x<sub>i</sub> ∨ s[i][1]), (¬s[i−1][j] ∨ s[i][j])</li>
-<li>(¬x<sub>i</sub> ∨ ¬s[i−1][j−1] ∨ s[i][j]), (¬x<sub>i</sub> ∨ ¬s[i−1][k])</li></ul>
-<p>O(n·k) clauses instead of C(n, k+1), and unit propagation keeps it consistent.</p>"""],
+<p>Clauses (3) and (6) say "at most k of these x are true" (k = 10 guests per table, k = 6 men).
+Listing every forbidden group of k + 1 would need C(n, k+1) clauses: C(100, 11) ≈ 1.4·10<sup>14</sup> for one table.
+The <b>sequential counter</b> (Sinz 2005) adds helper variables instead:</p>
+<p><b>s[i][j]</b> = "at least j of x<sub>1</sub>…x<sub>i</sub> are true", for i &lt; n and j ≤ k.</p>
+<table>
+<tr><th>clause</th><th>meaning</th></tr>
+<tr><td>(¬x<sub>i</sub> ∨ s[i][1])</td><td>x<sub>i</sub> true → at least 1 so far</td></tr>
+<tr><td>(¬s[i−1][j] ∨ s[i][j])</td><td>a count never falls</td></tr>
+<tr><td>(¬x<sub>i</sub> ∨ ¬s[i−1][j−1] ∨ s[i][j])</td><td>x<sub>i</sub> adds one: j − 1 → j</td></tr>
+<tr><td>(¬s[1][j]), j &gt; 1</td><td>one variable cannot count to 2</td></tr>
+<tr><td>(¬x<sub>i</sub> ∨ ¬s[i−1][k])</td><td>x<sub>i</sub> would make it k + 1: forbidden</td></tr></table>
+<p>Unit propagation runs it like a circuit: setting x<sub>i</sub> true pushes truth into the counters,
+and the last clause becomes false exactly when more than k are true. O(n·k) clauses: 2,069 for a table.</p>"""],
             ["DPLL", """
 <ul><li><b>unit propagation</b> with two watched literals: a clause is visited only when a watched literal becomes false</li>
 <li><b>decision</b>: the next unseated guest goes to the open table with the fewest guests of the same gender</li>
@@ -141,14 +151,13 @@ again against the instance, independently of the formula.</p>"""],
     },
     "killer": {
         "title": "Killer Sudoku", "method": "CSP", "icon": "🔢",
+        "stored": {lv: sum(1 for p in PUZZLES if p.title.startswith(lv + " ")) for lv in ks.LEVELS},
         "task": "Fill the grid: rows, columns and boxes 1–9, every cage adds up to its sum with no repeated digit.",
         "params": [
-            radio("puzzle", "Puzzle", [[str(i), p.title.split(" (")[0] + (" " + p.title.split("seed ")[1].rstrip(")")
-                                        if "hard" in p.title else "")] for i, p in enumerate(PUZZLES)]
-                  + [["new", "generate"]], "2"),
-            radio("level", "New puzzle level", [["easy", "easy"], ["medium", "medium"], ["hard", "hard"]], "hard"),
-            slider("seed", "New puzzle seed", 1, 30, 4),
-            radio("method", "Replay", [["bt", "bt"], ["fc", "fc"], ["fc+mrv", "fc+mrv"], ["mac", "mac"]], "fc"),
+            radio("level", "Level", [[lv, lv] for lv in ks.LEVELS], "hard"),
+            radio("pick", "Puzzle", [["1", "1"], ["2", "2"], ["3", "3"], ["new", "new"]], "1"),
+            slider("seed", "Seed of the new puzzle", 1, 30, 4),
+            radio("method", "Method", [["bt", "bt"], ["fc", "fc"], ["fc+mrv", "fc+mrv"], ["mac", "mac"]], "fc"),
         ],
         "model": [
             ["Model", """
@@ -202,7 +211,8 @@ turns the plateau of a maximum into a slope.</p>"""],
 <ul><li><b>construction</b>: min-degree order, plus orders with random tie-breaking</li>
 <li><b>targets</b>: t* = 0, n/20, …; each run starts from the best order known for t*</li>
 <li><b>move</b>: one vertex to another position (half the time a torso vertex of maximum outdegree)</li>
-<li><b>hill climbing</b>: accept equal or better · <b>annealing</b>: accept worse with e<sup>−Δ/T</sup> · <b>tabu</b>: best of 10 neighbours, moved vertex tabu for 7 steps</li></ul>"""],
+<li><b>hill climbing</b>: accept equal or better · <b>annealing</b>: accept worse with e<sup>−Δ/T</sup> · <b>tabu</b>: best of 10 neighbours, moved vertex tabu for 7 steps</li>
+<li><b>genetic algorithm</b>: population 20, tournament of 3, order crossover (a slice of one parent, the rest in the other's order), mutation = one move</li></ul>"""],
             ["Big-O", """
 <p>One evaluation: fast fill in O(n + m + fill). Min-degree: O((n + fill) log n).</p>
 <p>The search space has n! orders (n = 1,357 for easy), so only metaheuristics are practical;
@@ -229,22 +239,39 @@ def run_queens(q):
     seed = num(q, "seed", 1, 1, 1000)
     problem = bq.BlockedQueens.random(n, density, random.Random(seed), walls)
     budget = 3000 if walls else 10_000
-    results = {}
-    for name in bq.HEURISTICS:
-        trace = []
-        h = problem.heuristic(name)
-        r = astar(problem.initial(), problem.successors, problem.is_goal, h, budget, trace=trace, trace_limit=4000)
-        path = []
-        for i, s in enumerate(r.states):
-            path.append({"queens": problem.queens(s), "g": i,
-                         "h": {k: problem.heuristic(k)(s) for k in bq.HEURISTICS[1:]},
-                         "conflicts": [[a, b] for a, b in problem.conflicts(s)]})
-        results[name] = {"found": r.found, "stopped": r.stopped, "cost": r.cost, "expanded": r.expanded,
-                         "generated": r.generated, "max_frontier": r.max_frontier, "reopened": r.reopened,
-                         "ms": round(r.seconds * 1000, 1), "admissible": name in bq.ADMISSIBLE,
-                         "moves": [[list(a), list(b)] for a, b in r.actions], "path": path,
-                         "trace": trace, "answer": problem.answer(r.goal) if r.found else ""}
+    runs = {"astar": {}, "greedy": {}}
+    for search, run in (("astar", astar), ("greedy", greedy_best_first)):
+        for name in bq.HEURISTICS:
+            if search == "greedy" and name == "h0":
+                continue                                  # greedy with h = 0 is just insertion order
+            trace, boards = [], []
+
+            def successors(state, boards=boards):            # called once per expanded state
+                if len(boards) < 400:
+                    boards.append(problem.queens(state))
+                return problem.successors(state)
+
+            h = problem.heuristic(name)
+            r = run(problem.initial(), successors, problem.is_goal, h, budget, trace=trace, trace_limit=4000)
+            path = []
+            for i, s in enumerate(r.states):
+                path.append({"queens": problem.queens(s), "g": i,
+                             "h": {k: problem.heuristic(k)(s) for k in bq.HEURISTICS[1:]},
+                             "conflicts": [[a, b] for a, b in problem.conflicts(s)]})
+            runs[search][name] = {"found": r.found, "stopped": r.stopped, "cost": r.cost, "expanded": r.expanded,
+                                  "generated": r.generated, "max_frontier": r.max_frontier, "reopened": r.reopened,
+                                  "ms": round(r.seconds * 1000, 1), "admissible": name in bq.ADMISSIBLE,
+                                  "b": effective_branching_factor(r.generated, r.cost) if r.found else None,
+                                  "moves": [[list(a), list(b)] for a, b in r.actions], "path": path,
+                                  "trace": trace, "boards": boards,
+                                  "answer": problem.answer(r.goal) if r.found else ""}
+    results = runs["astar"]
     optimal = next((results[k]["cost"] for k in ("h4", "h0") if results[k]["found"]), None)
+    mc = None
+    if not walls:
+        rows, m = bq.solve_min_conflicts(problem, seed, max_steps=5000)
+        mc = {"solved": rows is not None, "steps": m.steps, "conflicts": m.conflicts, "ms": round(m.seconds * 1000, 1),
+              "queens": problem.queens(rows) if rows else None}
     table = None
     if n <= 7:
         _, sols, rows = bq.admissibility_table(problem, samples=1200, rng=random.Random(seed))
@@ -253,7 +280,8 @@ def run_queens(q):
     initial = problem.initial()
     return {"n": n, "walls": walls, "blocked": sorted(problem.blocked), "budget": budget,
             "initial": {"queens": problem.queens(initial), "conflicts": problem.conflicts(initial)},
-            "results": results, "optimal": optimal, "admissibility": table}
+            "results": results, "greedy": runs["greedy"], "optimal": optimal, "admissibility": table,
+            "min_conflicts": mc}
 
 
 # ---------------------------------------------------------------- Guest seating
@@ -271,41 +299,73 @@ def run_seating(q):
     inst = gs.Instance.generate(guests, tables, seats, difference, apart, together, num(q, "seed", 1, 1, 1000))
     if q.get("variant") == "unsat":
         inst.make_unsatisfiable()
-    cnf, res, seating = gs.solve(inst, max_conflicts=60_000)
+    frames = []
+    cnf, res, seating = gs.solve(inst, max_conflicts=60_000, frames=frames, frame_limit=800)
     lo, hi = inst.men_range
     layout = [[g for g in range(guests) if seating[g] == t] for t in range(tables)] if seating else None
+    local = None
+    if guests <= 30:
+        local = {}
+        for name, (r, seat) in gs.local_search(inst, flips=8000, seed=num(q, "seed", 1, 1, 1000)).items():
+            local[name] = {"sat": bool(r.sat), "flips": r.flips, "ms": round(r.seconds * 1000, 1),
+                           "valid": seat is not None and not gs.violations(inst, seat),
+                           "best_unsat": getattr(r, "best_unsat", None)}
     return {"guests": guests, "tables": tables, "seats": seats, "difference": difference, "men_range": [lo, hi],
             "men": sorted(inst.men), "apart": inst.apart, "together": inst.together, "layout": layout,
             "variables": cnf.n_vars, "x_variables": guests * tables, "clauses": len(cnf.clauses),
             "families": list(cnf.families.items()),
             "dpll": {"sat": res.sat, "decisions": res.decisions, "propagations": res.propagations,
                      "conflicts": res.conflicts, "ms": round(res.seconds * 1000, 1)},
-            "violations": gs.violations(inst, seating) if seating else None}
+            "violations": gs.violations(inst, seating) if seating else None, "local": local,
+            "frames": frames, "frames_truncated": len(frames) >= 800,
+            "why_unsat": gs.why_unsat(inst) if res.sat is False else None}
 
 
 # ---------------------------------------------------------------- Killer Sudoku
 
+def depth_curve(start, trace, points=400):
+    """Filled cells after each search event, thinned to about `points` points."""
+    depth, out = start, [[0, start]]
+    step = max(1, len(trace) // points)
+    for k, (_, val, ok) in enumerate(trace, 1):
+        depth += -1 if val is None else (1 if ok else 0)
+        if k % step == 0 or k == len(trace):
+            out.append([k, depth])
+    return out
+
+
 def run_killer(q):
-    key = q.get("puzzle", "2")
-    if key == "new":
-        level = q.get("level") if q.get("level") in ks.LEVELS else "hard"
+    level = q.get("level") if q.get("level") in ks.LEVELS else "hard"
+    pick = q.get("pick", "1")
+    if pick == "new":
         puzzle = ks.generate(level, num(q, "seed", 4, 1, 1000))
     else:
-        puzzle = PUZZLES[num(q, "puzzle", 2, 0, len(PUZZLES) - 1)]
+        stored = [p for p in PUZZLES if p.title.startswith(level + " ")] or PUZZLES
+        puzzle = stored[num(q, "pick", 1, 1, len(stored)) - 1]
     method = q.get("method") if q.get("method") in ks.METHODS else "fc"
-    compare = {}
+    compare, curves, replay = {}, {}, None
     for m in ks.METHODS:
-        r = puzzle.solve(m, budget=100_000)
+        tr = []
+        r = puzzle.solve(m, budget=100_000, trace=tr, trace_limit=6000)
         compare[m] = {"solved": bool(r.solution) and puzzle.is_solution(r.solution), "stopped": r.stopped,
                       "nodes": r.nodes, "fails": r.fails, "ms": round(r.seconds * 1000, 1)}
-    trace = []
-    r = puzzle.solve(method, budget=100_000, trace=trace, trace_limit=6000)
+        curves[m] = depth_curve(len(puzzle.singles), tr)
+        if m == method:
+            replay = (r, tr)
+    prop = puzzle.propagate_only()
+    mc = puzzle.min_conflicts(max_steps=8000)
+    without = {"fixed": prop["fixed"], "values_left": prop["values_left"], "solved": prop["solved"],
+               "domains": [[sorted(prop["domains"][(r_, c)]) for c in range(9)] for r_ in range(9)],
+               "mc_solved": mc.solution is not None, "mc_steps": mc.steps, "mc_conflicts": mc.conflicts,
+               "mc_ms": round(mc.seconds * 1000, 1), "mc_history": mc.history[::max(1, len(mc.history) // 300)]}
+    r, trace = replay
     solution = r.solution or puzzle.solve("mac").solution
     return {"title": puzzle.title, "cages": [[t, [list(c) for c in cells]] for t, cells in puzzle.cages],
             "singles": [[list(c), v] for c, v in sorted(puzzle.singles.items())],
             "solution": [[solution[(r_, c)] for c in range(9)] for r_ in range(9)],
             "method": method, "compare": compare, "nodes": r.nodes,
-            "trace": [[list(v), val, ok] for v, val, ok in trace], "truncated": len(trace) >= 6000}
+            "trace": [[list(v), val, ok] for v, val, ok in trace], "truncated": len(trace) >= 6000,
+            "without_search": without, "curves": curves}
 
 
 # ---------------------------------------------------------------- Torso decompositions
@@ -324,6 +384,27 @@ def literal_fill(graph, order):
     return added
 
 
+def elimination_tree(graph, order):
+    """parent[v] = the earliest later neighbour of v after the fill (-1 for a root). Fast fill
+    hands v's later neighbours to exactly this vertex, so the parents form the elimination tree:
+    a vertex can be assembled once its whole subtree is, and different branches are independent,
+    so they can be assembled at the same time."""
+    pos = [0] * graph.n
+    for i, v in enumerate(order):
+        pos[v] = i
+    later = [{w for w in graph.adj[v] if pos[w] > pos[v]} for v in range(graph.n)]
+    parent = [-1] * graph.n
+    for u in order:
+        nb = later[u]
+        if nb:
+            first = min(nb, key=pos.__getitem__)
+            parent[u] = first
+            later[first] |= nb
+            later[first].discard(first)
+        later[u] = None
+    return parent
+
+
 def run_torso(q):
     which = q.get("graph") if q.get("graph") in ("example", "random", "easy", "medium") else "easy"
     seed = num(q, "seed", 1, 1, 1000)
@@ -335,7 +416,7 @@ def run_torso(q):
             front = td.front_of(o.width)
             orders.append({"label": label, "order": order, "out": o.out, "width": o.width,
                            "fill": literal_fill(g, order), "front": front,
-                           "hv": td.hypervolume(front, (g.n, g.n))})
+                           "hv": td.hypervolume(front, (g.n, g.n)), "parent": elimination_tree(g, order)})
         return {"graph": "example", "n": g.n, "m": g.m, "edges": td.EXAMPLE_EDGES, "orders": orders}
 
     rng = random.Random(seed)
@@ -358,16 +439,23 @@ def run_torso(q):
         chosen = archive.select(20, ref)
         rows.append({"label": label, "evaluations": len(group), "front": archive.front(), "chosen": chosen,
                      "hv": td.hypervolume(archive.front(), ref), "hv20": td.hypervolume(chosen, ref),
-                     "width0": archive.best[0][0], "ms": round(build_ms if len(group) > 1 else 0, 1)})
-    for name, label in (("hc", "hill climbing"), ("sa", "simulated annealing"), ("tabu", "tabu search")):
+                     "width0": archive.best[0][0], "ms": round(build_ms if len(group) > 1 else 0, 1),
+                     "_vectors": archive.vectors(chosen)})
+    for name, label in (("hc", "hill climbing"), ("sa", "simulated annealing"), ("tabu", "tabu search"),
+                        ("ga", "genetic algorithm")):
         t1 = time.perf_counter()
         archive = td.optimise(g, name, budget, random.Random(seed), orders)
         chosen = archive.select(20, ref)
         rows.append({"label": label, "method": name, "evaluations": budget, "front": archive.front(),
                      "chosen": chosen, "hv": td.hypervolume(archive.front(), ref),
                      "hv20": td.hypervolume(chosen, ref), "width0": archive.best[0][0],
-                     "ms": round((time.perf_counter() - t1) * 1000 + build_ms, 1)})
-    return {"graph": which, "n": g.n, "m": g.m, "ref": ref, "budget": budget, "starts": starts, "rows": rows}
+                     "ms": round((time.perf_counter() - t1) * 1000 + build_ms, 1), "_vectors": archive.vectors(chosen)})
+    best = max(rows, key=lambda row: row["hv20"])
+    vectors = best["_vectors"]
+    for row in rows:
+        row.pop("_vectors")
+    return {"graph": which, "n": g.n, "m": g.m, "ref": ref, "budget": budget, "starts": starts, "rows": rows,
+            "best": best["label"], "vectors": vectors, "trees": [elimination_tree(g, v[:-1]) for v in vectors]}
 
 
 RUNNERS = {"queens": run_queens, "seating": run_seating, "killer": run_killer, "torso": run_torso}

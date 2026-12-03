@@ -9,6 +9,11 @@ Unit propagation uses two watched literals per clause: a clause is looked at onl
 its two watched literals becomes false, and then it either finds another literal to watch,
 becomes unit, or is in conflict. Backtracking needs no work on the watches.
 
+`on_step(kind, literal, value, clause)` is called after every decision ("decide") and every
+flipped decision ("flip") once propagation is done, and at every conflict ("conflict"), with the
+current value array and, for a conflict, the index of the clause that became false; a UI uses
+it to replay and explain the search.
+
 `decide(value)` may choose the next decision literal (problem-specific value ordering, e.g. "put
 the next guest at the emptiest table"); it gets the current value array (None = unassigned)
 and returns a literal or None. Otherwise the first free variable in `order` gets `polarity`.
@@ -31,7 +36,7 @@ class Result:
                 f"conflicts={self.conflicts}, {self.seconds:.2f} s)")
 
 
-def dpll(cnf, order=None, polarity=False, decide=None, max_conflicts=None):
+def dpll(cnf, order=None, polarity=False, decide=None, max_conflicts=None, on_step=None):
     t0 = time.perf_counter()
     res = Result()
     n = cnf.n_vars
@@ -41,6 +46,7 @@ def dpll(cnf, order=None, polarity=False, decide=None, max_conflicts=None):
     trail, levels = [], []              # assigned literals; trail length at each decision
     tried_both = []                     # per level: was the other value already tried?
     pending = []                        # literals to assign before searching
+    failed = [None]                     # index of the clause of the last conflict
 
     def is_true(lit):
         v = value[abs(lit)]
@@ -91,6 +97,7 @@ def dpll(cnf, order=None, polarity=False, decide=None, max_conflicts=None):
                         res.propagations += 1
                     elif state is False:
                         conflict = True
+                        failed[0] = ci
             watches[false_lit] = keep
             if conflict:
                 return False
@@ -141,6 +148,8 @@ def dpll(cnf, order=None, polarity=False, decide=None, max_conflicts=None):
         assign(lit)
         start = len(trail) - 1
         while not propagate(start):
+            if on_step:
+                on_step("conflict", trail[levels[-1]] if levels else lit, value, failed[0])
             res.conflicts += 1
             if max_conflicts is not None and res.conflicts > max_conflicts:
                 res.seconds = time.perf_counter() - t0
@@ -159,6 +168,9 @@ def dpll(cnf, order=None, polarity=False, decide=None, max_conflicts=None):
             tried_both.append(True)
             assign(flipped)
             start = len(trail) - 1
+            lit = flipped
+        if on_step:
+            on_step("flip" if tried_both[-1] else "decide", lit, value, None)
         cursor = 0 if decide else cursor
     res.seconds = time.perf_counter() - t0
     return res

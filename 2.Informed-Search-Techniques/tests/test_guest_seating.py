@@ -46,6 +46,28 @@ class GuestSeatingTest(unittest.TestCase):
         self.assertEqual((again.men, again.apart, again.together), (inst.men, inst.apart, inst.together))
         self.assertEqual(gs.violations(again, gs.solve(again)[2]), [])
 
+    def test_local_search_models_are_valid(self):
+        inst = gs.Instance.generate(guests=20, tables=4, seats=5, apart=20, together=4, seed=1)
+        out = gs.local_search(inst, flips=8000)
+        self.assertEqual(set(out), {"GSAT", "WalkSAT"})
+        for name, (res, seating) in out.items():
+            if res.sat:
+                self.assertEqual(gs.violations(inst, seating), [], name)
+        self.assertTrue(out["WalkSAT"][0].sat)
+
+    def test_why_unsat_and_the_recorded_search(self):
+        inst = gs.Instance.generate(seed=1).make_unsatisfiable()
+        frames = []
+        _, res, _ = gs.solve(inst, frames=frames)
+        self.assertFalse(res.sat)
+        kinds = [r["kind"] for r in gs.why_unsat(inst)]
+        self.assertIn("group", kinds)                          # the chain cannot fit one table
+        conflicts = [f for f in frames if f["kind"] == "conflict"]
+        self.assertEqual(len({f["seats"][0] for f in conflicts}), inst.tables)   # M1 tried at every table
+        self.assertTrue(all(f["clause"]["family"].startswith("(") for f in conflicts))
+        self.assertTrue(conflicts[0]["why"]["guest"] == 0)    # the heuristic chose M1 first
+        self.assertEqual(gs.why_unsat(gs.Instance.generate(seed=1)), [])          # a satisfiable party has no reason
+
 
 if __name__ == "__main__":
     unittest.main()

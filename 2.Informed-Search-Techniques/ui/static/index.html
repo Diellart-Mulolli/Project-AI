@@ -21,6 +21,8 @@
       <tr><td><kbd>Space</kbd></td><td>play / pause</td></tr>
       <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>one step</td></tr>
       <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>first / last step</td></tr>
+      <tr><td><kbd>S</kbd></td><td>search / solution / build</td></tr>
+      <tr><td><kbd>C</kbd></td><td>full comparison</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>close</td></tr>
     </table>
   </div>
@@ -42,8 +44,14 @@
   <section class="col stage-col">
     <div class="card stage">
       <div class="stage-head">
+        <div class="options mode" id="mode" role="radiogroup" aria-label="What the player replays">
+          <button data-mode="search" title="Replay the search (S)">Search</button>
+          <button data-mode="solution" title="Play the solution (S)">Solution</button>
+          <button data-mode="build" title="Assemble the structure concurrently (S)">Build</button>
+        </div>
         <h2 id="stage-title">…</h2>
         <span class="badge" id="badge"></span>
+        <button class="icon-btn sol-play" id="sol-play" title="Play the solution from the start">▶ play solution</button>
         <span class="status" id="status"></span>
       </div>
       <div class="viz" id="viz"></div>
@@ -57,6 +65,7 @@
         <span class="step-val" id="step-val">0 / 0</span>
         <label class="speed" title="Steps per second">⚡<input type="range" id="speed" min="1" max="60" value="8" aria-label="Speed"></label>
       </div>
+      <button class="repr" id="repr" title="The Python value of this state; click to see it whole"></button>
       <div class="info" id="info"></div>
     </div>
   </section>
@@ -65,12 +74,25 @@
       <h2 id="results-title">Results</h2>
       <div id="results"></div>
     </div>
-    <div class="card chart-card">
-      <h2 id="chart-title">Chart</h2>
+    <div class="card chart-card" id="chart-card" title="Click for the full comparison (C)">
+      <h2><span id="chart-title">Chart</span><button class="icon-btn small" id="cmp-open" title="Full comparison (C)">⤢</button></h2>
       <div id="chart"></div>
     </div>
   </section>
 </main>
+<div class="overlay" id="modal" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="sheet-head">
+      <h2 id="modal-title">…</h2>
+      <span class="note" id="modal-sub"></span>
+      <div class="sheet-tools" id="modal-tools"></div>
+      <button class="icon-btn" id="modal-close" title="Close (Esc)" aria-label="Close">✕</button>
+    </div>
+    <div class="sheet-body" id="modal-body"></div>
+  </div>
+</div>
+<!-- anime.js drives the start-up effects; without it (offline) the CSS fallback in style.css plays them -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

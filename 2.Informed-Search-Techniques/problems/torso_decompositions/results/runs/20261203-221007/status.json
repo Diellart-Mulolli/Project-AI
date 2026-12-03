@@ -1,0 +1,11 @@
+{
+  "deadline": "2026-12-03T23:55:00+01:00",
+  "minutes_per_graph": 33,
+  "graphs": {
+    "hard": {
+      "state": "running",
+      "pid": 76838,
+      "minutes": 33
+    }
+  }
+}

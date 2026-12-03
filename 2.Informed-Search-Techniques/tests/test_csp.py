@@ -6,7 +6,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from csp.solver import CSP, AllDifferent, Constraint, SumAllDifferent, ac3, solve      # noqa: E402
+from csp.solver import CSP, AllDifferent, Constraint, SumAllDifferent, ac3, min_conflicts, solve  # noqa: E402
 
 METHODS = ("bt", "fc", "fc+mrv", "mac")
 
@@ -85,6 +85,16 @@ class CspTest(unittest.TestCase):
         self.assertEqual(len(r.solutions), 6)
         self.assertTrue(all(s["SA"] == 0 for s in r.solutions))
         self.assertTrue(ac3(p, {v: set(d) for v, d in p.domains.items()}))
+
+    def test_min_conflicts(self):
+        res = min_conflicts(queens(12), max_steps=5000)
+        self.assertEqual(res.conflicts, 0)
+        self.assertEqual(len(res.solution), 12)
+        self.assertEqual(res.history[-1], 0)
+        fixed = min_conflicts(australia(3), fixed={"SA": 2})
+        self.assertEqual(fixed.solution["SA"], 2)
+        self.assertEqual(AllDifferent(("a", "b", "c")).violations({"a": 1, "b": 1, "c": 1}), 3)
+        self.assertEqual(SumAllDifferent(("a", "b"), 5).violations({"a": 2, "b": 2}), 2)   # one pair + |5 - 4|
 
 
 if __name__ == "__main__":

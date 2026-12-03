@@ -17,6 +17,8 @@ class CNF:
         self.clauses = []
         self.names = {}                 # variable -> readable name (only for named variables)
         self.families = {}              # family label -> number of clauses, for the statistics
+        self.family_of = []             # clause index -> its family label
+        self.owners = []                # (first var, last var, label, part): who owns helper variables
         self._family = "clauses"
 
     # ---- variables and clauses
@@ -36,6 +38,7 @@ class CNF:
         if not clause:
             raise ValueError("empty clause")
         self.clauses.append(clause)
+        self.family_of.append(self._family)
         self.families[self._family] = self.families.get(self._family, 0) + 1
 
     # ---- cardinality constraints

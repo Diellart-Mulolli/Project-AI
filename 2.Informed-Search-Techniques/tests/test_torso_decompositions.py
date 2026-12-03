@@ -39,6 +39,11 @@ class TorsoTest(unittest.TestCase):
         self.assertEqual(td.hypervolume([(0, 1), (9, 0), (5, 5)], (10, 10)), 91)    # dominated point
         self.assertEqual(td.hypervolume([(0, 900)], (10, 1000)), 10 * (1000 - 501))  # width cap
 
+    def test_esa_early_abort_includes_vertices_before_threshold(self):
+        self.assertEqual(td.width_curve([501, 2, 1, 0]), [501] * 4)
+        self.assertEqual(td.width_curve([2, 501, 1, 0]), [501] * 4)
+        self.assertEqual(td.width_curve([500, 2, 1, 0]), [500, 2, 1, 0])
+
     def test_min_degree_on_a_tree_has_width_1(self):
         o = td.Order(self.example, td.min_degree_order(self.example))
         self.assertEqual(o.width[0], 1)

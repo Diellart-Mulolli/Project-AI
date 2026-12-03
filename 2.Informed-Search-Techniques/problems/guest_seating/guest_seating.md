@@ -8,7 +8,30 @@ some guests must sit at the same table, and the gender difference may not exceed
 **The assignment asks to:**
 - define the SAT formula that solves the problem.
 
-Code: [guest_seating.py](guest_seating.py); CNF, DPLL and WalkSAT in [sat/](../../sat/cnf.py).
+Code: [guest_seating.py](guest_seating.py); CNF, DPLL, GSAT and WalkSAT in [sat/](../../sat/cnf.py).
+
+**Course lens** ([course README](https://github.com/adrianymeri/Artificial-Intelligence-2026/blob/main/README.md),
+section 6; full answers in [docs/theory.md](../../docs/theory.md#section-6-constraint-satisfaction-problems)):
+
+| Learning outcome | Here |
+|---|---|
+| define a problem as a CSP | one variable per guest, domain = the tables, four kinds of constraints |
+| reduce a CSP to SAT in CNF | the direct encoding below: x[g,t], clauses (1)–(6) |
+| solve SAT with GSAT and WalkSAT | `--local`: both on the same CNF, next to DPLL |
+| search space, hard vs soft (section 2) | Tᴳ seatings; every condition is hard, there is no soft one |
+
+## The CSP behind the formula
+
+| | |
+|---|---|
+| Variables | one per guest, G of them |
+| Domains | the T tables |
+| Constraints | apart (a ≠ b), together (a = b), at most S guests per table, gender ±D per table |
+
+The **direct encoding** turns this CSP into CNF:
+- **variables:** one Boolean x[g,t] per guest and table;
+- **(1) and (2):** each guest variable takes exactly one value;
+- **(3) to (6):** the constraints as clauses.
 
 ## Model and representation
 
@@ -65,6 +88,24 @@ counter variables make this formula a poor fit for it.
 Instances: the assignment gives no guest lists, so a generator plants a valid seating, then
 draws apart pairs from different tables and together pairs from the same table. `--unsat` adds
 a chain of S + 1 = 11 guests who must sit together; they cannot fit at one table.
+
+## Complete vs local search
+
+The same CNF, solved by DPLL (complete) and by GSAT and WalkSAT (incomplete local search,
+course section 6):
+
+| party | DPLL | GSAT (3 × 20,000 flips) | WalkSAT (60,000 flips) |
+|---|---|---|---|
+| 10 guests | model | model | model |
+| 20 guests (4 × 5, `--tables 4 --seats 5 --apart 20 --together 4 --local`) | model, 5 ms | none: at best 3 false clauses | model after 10,866 flips |
+| 30 guests (6 × 5, `--apart 40 --together 6`) | model | none: at best 5 false clauses | model after 40,248 flips |
+| 100 guests | model, 0.7 s | none: 1,177 false clauses left | none |
+
+- **GSAT** flips the variable with the best make − break, and stalls in local minima.
+- **WalkSAT's** random-walk flips get it out of them.
+- **Both fall behind on larger parties:** the counter variables of (3) and (6) only follow the
+  x variables, so flipping one at a time leads nowhere.
+- **Only DPLL can prove UNSAT:** a local search that finds nothing proves nothing.
 
 ## Results
 

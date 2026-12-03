@@ -1,0 +1,3 @@
+[hard] GPU start: HV(20) 5,188,362, width(0) 499, front 500 points, 3,203,261 evaluations so far
+GPU: NVIDIA GeForce RTX 5070 Laptop GPU, batch up to 2048 orders; per target 24 SA + 8 hill climbing chains + 1 tabu walker (32 neighbours)
+[hard] GPU generation 1063: HV(20) 5,235,475 (+47,113), width(0) 499, front 500, 49143 better t's, 3,939,640 evaluations, 12,272/s, 11,219 worse moves accepted (SA), 60 s

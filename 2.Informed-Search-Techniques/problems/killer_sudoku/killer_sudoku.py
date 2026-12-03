@@ -20,6 +20,13 @@ CSP model
                 every assignment); the cage constraint prunes by enumerating the digit
                 combinations that fit its domains (generalised arc consistency).
 
+Two more runs for the course (section 6)
+  propagation only  single cages + AC-3, no search: how far propagation alone gets. On the
+                    hard puzzles it leaves cells open, which is why search is still needed.
+  min-conflicts     local search: random digits, then repeatedly give a cell of a broken
+                    constraint the digit with the fewest violations. It works well on loose
+                    problems (N-Queens) and badly on tightly constrained ones like this.
+
 Puzzle format (puzzles.txt): a "# name" line, then one cage per line, "sum = cells", where a
 cell is a row letter A-I and a column number 1-9, e.g. "15 = A1 A2 B1". Puzzles are separated
 by blank lines. A puzzle from sudoku.com can be typed in the same way.
@@ -29,6 +36,7 @@ Usage
   python3 problems/killer_sudoku/killer_sudoku.py --puzzle hard --method fc+mrv
   python3 problems/killer_sudoku/killer_sudoku.py --compare         # bt, fc, fc+mrv and mac side by side
   python3 problems/killer_sudoku/killer_sudoku.py --generate easy --seed 4   # a new puzzle with one solution
+  python3 problems/killer_sudoku/killer_sudoku.py --generate expert --seed 1 # cages up to 6, few givens, hard for AC-3
 """
 import argparse
 import os
@@ -39,13 +47,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)                    # make `csp` importable
 
-from csp.solver import CSP, AllDifferent, SumAllDifferent, solve as csp_solve      # noqa: E402
+from csp.solver import CSP, AllDifferent, SumAllDifferent, ac3, min_conflicts, solve as csp_solve  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PUZZLES = os.path.join(HERE, "puzzles.txt")
 CELLS = [(r, c) for r in range(9) for c in range(9)]
 METHODS = ("bt", "fc", "fc+mrv", "mac")
-LEVELS = {"easy": (0.25, 3), "medium": (0.10, 4), "hard": (0.0, 5)}    # share of single cages, largest cage
+LEVELS = {"easy": (0.25, 3), "medium": (0.10, 4), "hard": (0.0, 5), "expert": (0.0, 6)}  # single-cage share, largest cage
+EXPERT_SINGLES, EXPERT_PROPAGATION = 4, 10     # expert: at most 4 single cages, AC-3 alone fixes at most 10 cells
 
 
 def name(cell):
@@ -87,6 +96,20 @@ class KillerSudoku:
         order = list(singles) + [cell for cell in CELLS if cell not in singles]
         return csp_solve(self.csp(), method, order=order, limit=limit, budget=budget,
                          fixed=singles, value_order=value_order, trace=trace, trace_limit=trace_limit)
+
+    def propagate_only(self):
+        """Single-cell cages, then AC-3 until nothing changes; no search."""
+        p = self.csp()
+        domains = {v: set(d) for v, d in p.domains.items()}
+        for cell, digit in self.singles.items():
+            domains[cell] = {digit}
+        ok = ac3(p, domains)
+        fixed = sum(1 for d in domains.values() if len(d) == 1)
+        return {"consistent": ok, "fixed": fixed, "values_left": sum(len(d) for d in domains.values()),
+                "solved": ok and fixed == 81, "domains": domains}
+
+    def min_conflicts(self, max_steps=20_000, seed=1):
+        return min_conflicts(self.csp(), random.Random(seed), max_steps, fixed=self.singles, walk=0.05)
 
     def is_solution(self, grid):
         lines = ([[(i, c) for c in range(9)] for i in range(9)] + [[(r, i) for r in range(9)] for i in range(9)]
@@ -188,21 +211,60 @@ def split_off(cages, cell, grid):
     return out
 
 
+def split_in_two(cages, cell, grid):
+    """Cut the cage of `cell` into two connected parts (a breadth-first half around `cell`);
+    cages of one or two cells fall back to split_off. Adds no given digit."""
+    out = []
+    for total, cells in cages:
+        if cell not in cells:
+            out.append([total, list(cells)])
+            continue
+        if len(cells) <= 2:
+            return split_off(cages, cell, grid)
+        half, queue, rest = [], [cell], set(cells)
+        rest.discard(cell)
+        while queue and len(half) < len(cells) // 2:
+            cur = queue.pop(0)
+            half.append(cur)
+            for nb in sorted(c for c in rest if abs(c[0] - cur[0]) + abs(c[1] - cur[1]) == 1):
+                rest.discard(nb)
+                queue.append(nb)
+        rest |= set(queue)
+        out.append([sum(grid[c] for c in half), half])
+        pieces = split_off([[0, sorted(rest) + [cell]]], cell, grid)[1:]   # connected parts of the rest
+        out += [[sum(grid[c] for c in piece), piece] for _, piece in pieces]
+    return out
+
+
 def generate(level="medium", seed=1):
-    """A Killer Sudoku with exactly one solution: random grid, random cages, and while a second
-    solution exists, split off a cell where the two solutions differ as a single-cell cage."""
+    """A Killer Sudoku with exactly one solution: random grid, random cages; while a second
+    solution exists, take a cell where the two solutions differ and split its cage, so that
+    cell gets a smaller cage. Easy to hard: the cell becomes a single-cell cage. Expert: the cage
+    is cut in two, which adds no given digit, and a candidate is kept only when it is hard
+    enough: at most EXPERT_SINGLES single cages and AC-3 alone fixes at most EXPERT_PROPAGATION
+    cells. The uniqueness check has a node budget; past it, the largest cage is cut in two."""
     rng = random.Random(seed)
-    grid = random_grid(rng)
     single_share, largest = LEVELS[level]
-    cages = random_cages(grid, rng, single_share, largest)
-    while True:
-        puzzle = KillerSudoku(cages, f"{level} (seed {seed})")
-        sols = puzzle.solve("mac", limit=2).solutions
-        if len(sols) == 1:
+    for _ in range(200):
+        grid = random_grid(rng)
+        cages = random_cages(grid, rng, single_share, largest)
+        while True:
+            puzzle = KillerSudoku(cages, f"{level} (seed {seed})")
+            r = puzzle.solve("mac", limit=2, budget=None if level != "expert" else 50_000)
+            if r.stopped:
+                biggest = max(cages, key=lambda tc: len(tc[1]))
+                cages = split_in_two(cages, biggest[1][0], grid)
+                continue
+            if len(r.solutions) == 1:
+                break
+            other = r.solutions[0] if r.solutions[0] != grid else r.solutions[1]
+            cell = next(c for c in CELLS if other[c] != grid[c])
+            cages = (split_in_two if level == "expert" else split_off)(cages, cell, grid)
+        if level != "expert":
             return puzzle
-        other = sols[0] if sols[0] != grid else sols[1]
-        cell = next(c for c in CELLS if other[c] != grid[c])
-        cages = split_off(cages, cell, grid)
+        if len(puzzle.singles) <= EXPERT_SINGLES and puzzle.propagate_only()["fixed"] <= EXPERT_PROPAGATION:
+            return puzzle
+    raise RuntimeError("no expert puzzle found")
 
 
 # ---------------------------------------------------------------- command line
@@ -220,6 +282,15 @@ def compare(puzzles, budget):
             else:
                 line += f"{'budget used up' if r.stopped else 'no solution':>24}"
         print(line)
+    print("\nWithout search: propagation only (single cages + AC-3), and min-conflicts local search")
+    print(f"{'puzzle':<22}{'fixed by propagation':>22}{'values left':>13}{'min-conflicts':>36}")
+    for p in puzzles:
+        prop = p.propagate_only()
+        mc = p.min_conflicts()
+        verdict = (f"solved in {mc.steps:,} steps" if mc.solution
+                   else f"{mc.conflicts} violations left after {mc.steps:,}")
+        print(f"{p.title:<22}{f'{prop['fixed']} of 81 cells':>22}"
+              f"{prop['values_left']:>13}{verdict:>36}")
 
 
 def main(argv=None):

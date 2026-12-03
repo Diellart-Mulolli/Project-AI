@@ -1,0 +1,25 @@
+{
+  "pid": 74766,
+  "command": [
+    "/usr/bin/python3",
+    "-u",
+    "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques/problems/torso_decompositions/results/runs/20261203-221007/deadline_run.py"
+  ],
+  "cwd": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques",
+  "log": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques/problems/torso_decompositions/results/runs/20261203-221007/supervisor.log",
+  "minutes_per_graph": 33,
+  "order": [
+    "hard",
+    "medium",
+    "easy"
+  ],
+  "methods": [
+    "simulated annealing",
+    "hill climbing",
+    "tabu search"
+  ],
+  "started_at": "2026-12-03T22:10:07.125896+01:00",
+  "previous_pid": 74620,
+  "deadline": "2026-12-03T23:55:00+01:00",
+  "status_file": "/home/fndr/Desktop/AI/Project-AI/2.Informed-Search-Techniques/problems/torso_decompositions/results/runs/20261203-221007/status.json"
+}

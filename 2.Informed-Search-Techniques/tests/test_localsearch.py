@@ -53,6 +53,18 @@ class LocalSearchTest(unittest.TestCase):
         self.assertGreater(sa.accepted_worse, 0)
         self.assertGreater(tabu.accepted_worse, 0)
 
+    def test_genetic_algorithm(self):
+        def crossover(a, b, rng):                     # order crossover on tuples
+            i, j = sorted(rng.sample(range(len(a) + 1), 2))
+            middle = a[i:j]
+            rest = [v for v in b if v not in middle]
+            return tuple(rest[:i]) + middle + tuple(rest[i:])
+        start = tuple(reversed(TARGET))
+        res = METHODS["ga"](start, neighbour, score, random.Random(1), budget=4000, crossover=crossover)
+        self.assertLessEqual(res.evaluations, 4000)
+        self.assertLess(res.best_score, score(start))
+        self.assertEqual(sorted(res.best), TARGET)            # crossover keeps a permutation
+
 
 if __name__ == "__main__":
     unittest.main()

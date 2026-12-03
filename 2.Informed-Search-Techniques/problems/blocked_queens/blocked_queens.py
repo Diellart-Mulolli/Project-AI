@@ -44,6 +44,15 @@ Heuristics (estimates of the moves still needed)
       - one move takes one queen out of one segment per direction and into one other, so it
         lowers the excess of each direction by at most 1, and in a solution every excess is 0.
 
+Searches compared (course section 4)
+  A*                    f = g + h; optimal with an admissible h
+  greedy best-first     f = h only; usually fewer expansions, no optimality guarantee
+  effective branching factor b*: N + 1 = 1 + b* + ... + b*^d for N generated states and a
+  solution at depth d; the heuristic with the smaller b* is the better one
+Min-conflicts (course section 6, positions version): the same board as a CSP, one variable per
+column with the free rows as its domain and a "no attack" constraint for every pair of columns,
+solved by local search instead of A*.
+
 Input format (ASP facts, as on the problem page): num(1). ... num(n). block(i,j).
 Output: queen(i,j). for every queen, i = row and j = column, both counted from 1.
 
@@ -51,7 +60,9 @@ Usage
   python3 problems/blocked_queens/blocked_queens.py                                # the page's 4 x 4 example
   python3 problems/blocked_queens/blocked_queens.py --walls                        # same board, walls version
   python3 problems/blocked_queens/blocked_queens.py --n 8 --blocked 0.15 --seed 1 --heuristic all
-  python3 problems/blocked_queens/blocked_queens.py --experiment                   # h vs h*, A* with h0..h4
+  python3 problems/blocked_queens/blocked_queens.py --n 8 --greedy                 # greedy best-first instead of A*
+  python3 problems/blocked_queens/blocked_queens.py --n 100 --min-conflicts         # the board as a CSP, min-conflicts
+  python3 problems/blocked_queens/blocked_queens.py --experiment                   # h vs h*, A* and greedy with h0..h4
 """
 import argparse
 import os
@@ -63,7 +74,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)                    # make `search` importable
 
-from search.astar import astar                 # noqa: E402
+from csp.solver import CSP, Constraint, min_conflicts                      # noqa: E402
+from search.astar import astar, effective_branching_factor, greedy_best_first  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXAMPLE = os.path.join(HERE, "instances", "example_4.lp")
@@ -288,9 +300,54 @@ ADMISSIBLE = {"h0", "h4"}
 VERSION = {False: "positions", True: "walls"}
 
 
-def solve(problem, heuristic="h4", budget=200_000):
-    return astar(problem.initial(), problem.successors, problem.is_goal,
-                 problem.heuristic(heuristic), budget)
+def solve(problem, heuristic="h4", budget=200_000, search="astar", trace=None):
+    run = astar if search == "astar" else greedy_best_first
+    return run(problem.initial(), problem.successors, problem.is_goal, problem.heuristic(heuristic),
+               budget, trace=trace)
+
+
+def branching(result):
+    return effective_branching_factor(result.generated, result.cost) if result.found else None
+
+
+# ---------------------------------------------------------------- the board as a CSP
+
+class NoAttack(Constraint):
+    """Columns a and b: their queens share no row and no diagonal (positions version)."""
+
+    def consistent(self, asg):
+        a, b = self.scope
+        if a not in asg or b not in asg:
+            return True
+        return asg[a] != asg[b] and abs(asg[a] - asg[b]) != b - a
+
+    def revise(self, domains):
+        changed = set()
+        for x, y in (self.scope, self.scope[::-1]):
+            keep = {r for r in domains[x] if any(r != w and abs(r - w) != abs(x - y) for w in domains[y])}
+            if not keep:
+                return None
+            if keep != domains[x]:
+                domains[x] = keep
+                changed.add(x)
+        return changed
+
+
+def to_csp(problem):
+    """Variables: the columns; domains: their free rows; constraints: NoAttack for every pair."""
+    if problem.walls:
+        raise ValueError("the column CSP fits the positions version only")
+    p = CSP({c: problem.free_rows[c] for c in range(problem.n)})
+    for a in range(problem.n):
+        for b in range(a + 1, problem.n):
+            p.add(NoAttack((a, b)))
+    return p
+
+
+def solve_min_conflicts(problem, seed=1, max_steps=20_000):
+    res = min_conflicts(to_csp(problem), random.Random(seed), max_steps)
+    rows = tuple(res.solution[c] for c in range(problem.n)) if res.solution else None
+    return rows, res
 
 
 # ---------------------------------------------------------------- the experiment
@@ -335,6 +392,7 @@ def experiment(seed=1, sizes=(5, 6, 7), boards=2):
         print()
         compare(walls, seed=seed)
         print()
+    min_conflicts_demo(seed=seed)
 
 
 def compare(walls, seed=1, sizes=None, boards=2, budget=None):
@@ -343,23 +401,36 @@ def compare(walls, seed=1, sizes=None, boards=2, budget=None):
     sizes = sizes or ((5, 6, 7) if walls else (6, 8, 10))
     budget = budget or (5_000 if walls else 20_000)
     rng = random.Random(seed)
-    print(f"== {VERSION[walls]} version: A* from the initial board, moves / states expanded "
-          f"(* = optimal, budget {budget:,})")
-    print(f"{'board':<10}" + "".join(f"{name:>20}" for name in HEURISTICS))
+    print(f"== {VERSION[walls]} version: A* and greedy best-first from the initial board "
+          f"(moves, * = optimal; expanded; b* = effective branching factor; budget {budget:,})")
+    print(f"{'board':<10}{'h':<4}{'A* moves':>9}{'expanded':>10}{'b*':>7}{'greedy moves':>14}{'expanded':>10}{'b*':>7}")
     for n in sizes:
         for k in range(boards):
             problem = BlockedQueens.random(n, 0.15, rng, walls)
-            results = {name: solve(problem, name, budget) for name in HEURISTICS}
-            best = results["h4"].cost if results["h4"].found else None
-            line = f"{f'n={n} #{k + 1}':<10}"
-            for name in HEURISTICS:
-                r = results[name]
-                if r.found:
-                    star = "*" if r.cost == best else " "
-                    line += f"{f'{r.cost}{star} / {r.expanded:,}':>20}"
-                else:
-                    line += f"{'budget used up':>20}"
-            print(line)
+            astar_runs = {name: solve(problem, name, budget) for name in HEURISTICS}
+            greedy_runs = {name: solve(problem, name, budget, "greedy") for name in HEURISTICS[1:]}
+            best = astar_runs["h4"].cost if astar_runs["h4"].found else None
+            for i, name in enumerate(HEURISTICS):
+                cells = []
+                for r in (astar_runs[name], greedy_runs.get(name)):
+                    if r is None:
+                        cells += ["", "", ""]
+                    elif r.found:
+                        cells += [f"{r.cost}{'*' if r.cost == best else ' '}", f"{r.expanded:,}", f"{branching(r):.2f}"]
+                    else:
+                        cells += ["budget", f"{r.expanded:,}", ""]
+                print(f"{f'n={n} #{k + 1}' if i == 0 else '':<10}{name:<4}{cells[0]:>9}{cells[1]:>10}{cells[2]:>7}"
+                      f"{cells[3]:>14}{cells[4]:>10}{cells[5]:>7}")
+
+
+def min_conflicts_demo(sizes=(8, 20, 50, 100), seed=1):
+    print("== positions version as a CSP, min-conflicts (random boards, 15 % blocked)")
+    print(f"{'n':>5}{'steps':>9}{'conflicts left':>16}{'seconds':>9}")
+    for n in sizes:
+        problem = BlockedQueens.random(n, 0.15, random.Random(seed))
+        rows, res = solve_min_conflicts(problem, seed)
+        ok = rows is not None and problem.is_goal(rows)
+        print(f"{n:>5}{res.steps:>9,}{res.conflicts:>16}{res.seconds:>9.2f}" + ("  solved" if ok else ""))
 
 
 # ---------------------------------------------------------------- command line
@@ -373,7 +444,9 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--heuristic", default="h4", choices=list(HEURISTICS) + ["all"])
     ap.add_argument("--budget", type=int, default=200_000, help="most states A* may expand")
-    ap.add_argument("--experiment", action="store_true", help="h vs h* tables and A* with every heuristic")
+    ap.add_argument("--greedy", action="store_true", help="greedy best-first search (f = h) instead of A*")
+    ap.add_argument("--min-conflicts", action="store_true", help="solve the board as a CSP with min-conflicts")
+    ap.add_argument("--experiment", action="store_true", help="h vs h* tables, A* and greedy with every heuristic")
     ap.add_argument("--facts", action="store_true", help="print the instance as ASP facts and stop")
     args = ap.parse_args(argv)
 
@@ -391,16 +464,25 @@ def main(argv=None):
     print(f"Board {problem.n} x {problem.n}, {len(problem.blocked)} blocked squares (#), "
           f"{VERSION[problem.walls]} version\n")
     print(problem.show(problem.initial()) + "\n  initial board\n")
+    if args.min_conflicts:
+        rows, res = solve_min_conflicts(problem, args.seed)
+        print(f"Min-conflicts: {res.steps:,} steps, {res.conflicts} conflicts left, {res.seconds:.2f} s")
+        if rows:
+            if problem.n <= 30:
+                print("\n" + problem.show(rows))
+            print(problem.answer(rows))
+        return 0
     names = list(HEURISTICS) if args.heuristic == "all" else [args.heuristic]
+    search = "greedy" if args.greedy else "astar"
     last = None
     for name in names:
-        r = solve(problem, name, args.budget)
+        r = solve(problem, name, args.budget, search)
         tag = "admissible" if name in ADMISSIBLE else "not admissible"
-        head = f"A* with {name} ({tag}): "
+        head = f"{'Greedy best-first' if args.greedy else 'A*'} with {name} ({tag}): "
         if r.found:
             last = r
             print(head + f"{r.cost} moves, expanded {r.expanded:,}, generated {r.generated:,}, "
-                  f"max frontier {r.max_frontier:,}, {r.seconds:.3f} s")
+                  f"b* = {branching(r)}, max frontier {r.max_frontier:,}, {r.seconds:.3f} s")
         else:
             print(head + ("budget used up" if r.stopped else "no solution") + f" after {r.expanded:,} expansions")
     if last:
