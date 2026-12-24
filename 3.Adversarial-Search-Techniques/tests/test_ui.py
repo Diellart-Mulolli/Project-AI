@@ -1,0 +1,81 @@
+"""Checks for the Detyra 3 UI server.  Run: python3 -m unittest discover tests -v"""
+import gzip
+import json
+import os
+import sys
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from game.board import parse_fen          # noqa: E402
+from ui import app                        # noqa: E402
+
+
+def run(**query):
+    return json.loads(gzip.decompress(app.run_cached({k: str(v) for k, v in query.items()})))
+
+
+class UiTest(unittest.TestCase):
+    def test_tabs(self):
+        self.assertEqual(list(app.PROBLEMS), ["white", "black", "compare"])
+        for p in app.PROBLEMS.values():
+            self.assertTrue(p["params"] and p["model"])
+
+    def test_both_sides(self):
+        for side, best in (("white", "Qxd5"), ("black", "Qxd4")):
+            d = run(problem=side, depth=2)
+            self.assertEqual(set(d["runs"]), {"minimax", "alphabeta", "ordered"})
+            for r in d["runs"].values():
+                self.assertEqual((r["best"], r["score"]), (best, d["runs"]["minimax"]["score"]))
+                self.assertEqual(len(r["line"]), 3)
+                self.assertEqual(r["line"][-1]["eval"], r["score"])
+                for frame in r["line"]:
+                    white, black = frame["elements"]
+                    self.assertEqual(sum(white) - sum(black), frame["eval"])
+                    self.assertEqual("".join(parse_fen(frame["fen"]).board), frame["board"])
+
+    def test_trace_complete_or_cut(self):
+        d = run(problem="white", depth=2)["runs"]["minimax"]
+        self.assertTrue(d["trace"]["complete"])
+        self.assertEqual(len(d["trace"]["nodes"]), d["nodes"])
+        d = run(problem="white", depth=3)["runs"]["minimax"]
+        self.assertFalse(d["trace"]["complete"])
+        self.assertEqual(len(d["trace"]["nodes"]), app.TRACE_NODES)
+
+    def test_compare(self):
+        d = run(problem="compare", side="black", depth=2)
+        self.assertEqual([(r["depth"], r["algorithm"]) for r in d["rows"]],
+                         [(k, name) for k in (1, 2) for name, _, _ in app.VARIANTS])
+        self.assertEqual(d["rows"][3]["nodes"], 508)
+
+    def test_depth_is_limited(self):
+        self.assertEqual([app.get_depth({"depth": x}, 3) for x in ("99", "-1", "x")], [app.MAX_DEPTH, 1, 3])
+
+    def test_http_server(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        try:
+            for path, text in (("/", b"MiniMax and Alpha-Beta"), ("/app.js", b"boardSvg"), ("/style.css", b".t-node"),
+                               ("/api/problems", b"White to move")):
+                with urllib.request.urlopen(base + path) as r:
+                    self.assertIn(text, r.read())
+            with urllib.request.urlopen(base + "/api/run?problem=white&depth=1") as r:
+                self.assertEqual(json.loads(gzip.decompress(r.read()))["runs"]["minimax"]["nodes"], 9)
+            for path, code in (("/../app.py", 404), ("/api/run?problem=chess", 500)):
+                with self.assertRaises(urllib.error.HTTPError) as caught:
+                    urllib.request.urlopen(base + path)
+                self.assertEqual(caught.exception.code, code)
+                caught.exception.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()

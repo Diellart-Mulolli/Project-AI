@@ -8,12 +8,13 @@ assignment has its own folder:
 |---|---|---|---|
 | [Detyra 1](#detyra-1--uninformed-search-techniques) | `1.Uninformed-Search-Techniques/` | uninformed search (BFS, DFS, IDDFS, backtracking) on six classic problems | complete |
 | [Detyra 2](#detyra-2--informed-search-techniques-csp-and-sat) | `2.Informed-Search-Techniques/` | A*, SAT, constraint programming and metaheuristics | implemented, due 3 December 2026 |
+| [Detyra 3](#detyra-3--adversarial-search-minimax-and-alpha-beta) | `3.Adversarial-Search-Techniques/` | MiniMax and Alpha-Beta Pruning on a chess endgame | implemented, due 24 December 2026 |
 
 ## The course's learning outcomes
 
 The [course README](https://github.com/adrianymeri/Artificial-Intelligence-2026/blob/main/README.md)
 (*Inteligjenca Artificiale 2026/27*, exercises) lists the learning outcomes of seven sections.
-This project covers sections 1–6:
+This project covers all of them:
 
 | Course section | Where | Shown with |
 |---|---|---|
@@ -23,7 +24,7 @@ This project covers sections 1–6:
 | 4. Informed techniques | [Detyra 2 theory.md § 4](2.Informed-Search-Techniques/docs/theory.md#section-4-informed-techniques) | Blocked N-Queens: greedy best-first, A*, admissible heuristics, dominance and b\* |
 | 5. Metaheuristics: local search | [§ 5](2.Informed-Search-Techniques/docs/theory.md#section-5-metaheuristics-local-search) | Torso: hill climbing, genetic algorithm, simulated annealing, tabu search |
 | 6. CSP (and SAT) | [§ 6](2.Informed-Search-Techniques/docs/theory.md#section-6-constraint-satisfaction-problems) | Killer Sudoku, Guest Seating, N-Queens as a CSP: propagation, backtracking, forward checking, MRV, min-conflicts, CSP → CNF, GSAT, WalkSAT |
-| 7. Adversarial search and games | — | not part of Detyra 1 or 2 |
+| 7. Adversarial search and games | [Detyra 3 theory.md](3.Adversarial-Search-Techniques/docs/theory.md) | a chess endgame: game tree, MiniMax, Alpha-Beta Pruning, evaluation function, move ordering |
 
 ## Requirements
 
@@ -35,7 +36,7 @@ current browser; its icons come from the Font Awesome CDN, and everything else w
 
 ```
 Project-AI/
-├── README.md                        this file: both assignments
+├── README.md                        this file: all assignments
 ├── requirements.txt                 standard library only
 ├── 1.Uninformed-Search-Techniques/  Detyra 1
 │   ├── problems/                    one self-contained package per problem
@@ -53,19 +54,26 @@ Project-AI/
 │   │   ├── intro.md                 definitions of AI, Turing test, history, agents
 │   │   └── theory.md                uninformed strategies, complexity, constraints, evaluation
 │   └── tests/                       test_problems.py (solvers, trees), test_search.py (engine, models, UI server)
-└── 2.Informed-Search-Techniques/    Detyra 2
-    ├── problems/                    one package per problem
-    │   ├── blocked_queens/          blocked_queens.py (A*, two versions), instances/, blocked_queens.md
-    │   ├── guest_seating/           guest_seating.py (SAT formula, DPLL), guest_seating.md
-    │   ├── killer_sudoku/           killer_sudoku.py (CSP), puzzles.txt, killer_sudoku.md
-    │   └── torso_decompositions/    torso_decompositions.py (metaheuristics), data/ (ESA graphs), torso_decompositions.md
-    ├── search/astar.py              A* and greedy best-first; effective branching factor b*
-    ├── csp/solver.py                backtracking, forward checking, MRV, AC-3, min-conflicts
-    ├── docs/theory.md               course sections 4–6: every learning outcome, where it is shown
-    ├── sat/                         cnf.py (cardinality encodings, DIMACS), dpll.py, gsat.py, walksat.py
-    ├── localsearch/methods.py       hill climbing, simulated annealing, tabu search, genetic algorithm
+├── 2.Informed-Search-Techniques/    Detyra 2
+│   ├── problems/                    one package per problem
+│   │   ├── blocked_queens/          blocked_queens.py (A*, two versions), instances/, blocked_queens.md
+│   │   ├── guest_seating/           guest_seating.py (SAT formula, DPLL), guest_seating.md
+│   │   ├── killer_sudoku/           killer_sudoku.py (CSP), puzzles.txt, killer_sudoku.md
+│   │   └── torso_decompositions/    torso_decompositions.py (metaheuristics), data/ (ESA graphs), torso_decompositions.md
+│   ├── search/astar.py              A* and greedy best-first; effective branching factor b*
+│   ├── csp/solver.py                backtracking, forward checking, MRV, AC-3, min-conflicts
+│   ├── docs/theory.md               course sections 4–6: every learning outcome, where it is shown
+│   ├── sat/                         cnf.py (cardinality encodings, DIMACS), dpll.py, gsat.py, walksat.py
+│   ├── localsearch/methods.py       hill climbing, simulated annealing, tabu search, genetic algorithm
+│   ├── ui/                          the browser UI: app.py (server), static/ (page)
+│   └── tests/                       one test file per package
+└── 3.Adversarial-Search-Techniques/ Detyra 3
+    ├── game/                        board.py (chess rules, FEN, notation), evaluation.py (the four elements)
+    ├── search/                      minimax.py (MiniMax, Alpha-Beta), trace.py (the replay for the UI)
+    ├── problems/chess_endgame/      chess_endgame.py (program, experiment), chess_endgame.md, results/
+    ├── docs/theory.md               course section 7
     ├── ui/                          the browser UI: app.py (server), static/ (page)
-    └── tests/                       one test file per package
+    └── tests/                       test_board.py, test_search.py, test_ui.py
 ```
 
 In each Detyra 1 problem folder, `<name>.py` is the problem itself: a fast dedicated solver for the
@@ -398,3 +406,49 @@ Keyboard: `1`–`4` problem, `Space` play, `←` `→` step, `Home` `End`, `S` s
 The Albanian title says *informed* search, while the English words in brackets say "Uninformed
 Search Techniques". A* with heuristics is informed search, so the folder name follows the
 Albanian title.
+
+---
+
+## Detyra 3 — Adversarial Search: MiniMax and Alpha-Beta
+
+**Course assignment** ([Detyra3.md](https://github.com/adrianymeri/Artificial-Intelligence-2026/blob/main/Detyra3.md),
+*Teoria e Lojërave – Algoritmi MiniMax me Alpha-Beta Pruning*), due 24 December 2026.
+
+Find the best move for both players in the chess endgame `8/5pk1/6p1/3q4/3P4/5Q2/5PK1/8`, and compare
+MiniMax with Alpha-Beta Pruning at depths 1–4. Full results and analysis:
+[chess_endgame.md](3.Adversarial-Search-Techniques/problems/chess_endgame/chess_endgame.md).
+
+```bash
+cd 3.Adversarial-Search-Techniques
+python3 problems/chess_endgame/chess_endgame.py                   # both sides, both algorithms, depth 3
+python3 problems/chess_endgame/chess_endgame.py --side black --depth 4
+python3 problems/chess_endgame/chess_endgame.py --algorithm alphabeta --ordered --depth 5   # captures first
+python3 problems/chess_endgame/chess_endgame.py --experiment      # the comparison table and graphs (about 30 s)
+python3 ui/app.py                                                 # the UI (http://127.0.0.1:8002)
+python3 -m unittest discover tests -v                             # all Detyra 3 tests
+```
+
+Results at depth 4 (times from one computer, median of three runs):
+
+| Side to move | Best move | MiniMax nodes | Alpha-Beta nodes | Saved | MiniMax time | Alpha-Beta time |
+|---|:---:|---:|---:|---:|---:|---:|
+| White | Qxd5 | 109,986 | 10,183 | 90.7 % | 2,397 ms | 239 ms |
+| Black | Qxd4 | 289,748 | 13,147 | 95.5 % | 7,010 ms | 376 ms |
+
+Alpha-Beta returns the same move, score and principal variation as MiniMax at every depth. At depth 1 Black
+plays Qxf3+, because the search does not see that the king takes back; from depth 2 it plays Qxd4.
+
+### Detyra 3 UI
+
+The page has the same style as the Detyra 2 UI:
+
+| Tab | Centre | Right |
+|---|---|---|
+| White to move, Black to move | **Solution:** plays the principal variation on the board. **Search:** replays the search with the game tree, α, β and the pruned moves (the first 600 nodes) | best move, score, nodes, time, principal variation; the three searches side by side; the evaluation split into its four elements |
+| Performance | nodes or time by depth, on a log scale, measured live | the comparison table; growth per ply and nodes saved |
+
+Moves glide over the board, taken pieces fade out, tree rows unfold, pruned moves are crossed out one by one and
+the charts draw themselves. The effects use the browser's own animations (no library), get shorter as the player
+runs faster, and are off when the system asks for reduced motion.
+
+Keyboard: `1`–`3` tab, `Space` play, `←` `→` step, `Home` `End`, `S` search / solution, `C` comparison.
