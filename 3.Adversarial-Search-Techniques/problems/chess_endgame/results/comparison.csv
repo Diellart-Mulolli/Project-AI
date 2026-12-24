@@ -1,0 +1,25 @@
+side,depth,algorithm,nodes,ms,best_move,score,pv,saved,speedup
+white,1,MiniMax,9,0.23,Qxd5,978,1. Qxd5,0.0,1.0
+white,1,Alpha-Beta,9,0.22,Qxd5,978,1. Qxd5,0.0,1.0
+white,1,Alpha-Beta + ordering,9,0.21,Qxd5,978,1. Qxd5,0.0,1.1
+white,2,MiniMax,214,4.65,Qxd5,958,1. Qxd5 Kh7,0.0,1.0
+white,2,Alpha-Beta,159,3.61,Qxd5,958,1. Qxd5 Kh7,25.7,1.3
+white,2,Alpha-Beta + ordering,25,0.97,Qxd5,958,1. Qxd5 Kh7,88.3,4.8
+white,3,MiniMax,4547,107.28,Qxd5,1044,1. Qxd5 f6 2. Kf3,0.0,1.0
+white,3,Alpha-Beta,986,27.84,Qxd5,1044,1. Qxd5 f6 2. Kf3,78.3,3.9
+white,3,Alpha-Beta + ordering,111,3.72,Qxd5,1044,1. Qxd5 f6 2. Kf3,97.6,28.9
+white,4,MiniMax,109986,2397.27,Qxd5,1007,1. Qxd5 Kg8 2. Kf3 Kh7,0.0,1.0
+white,4,Alpha-Beta,10183,239.37,Qxd5,1007,1. Qxd5 Kg8 2. Kf3 Kh7,90.7,10.0
+white,4,Alpha-Beta + ordering,438,11.46,Qxd5,1007,1. Qxd5 Kg8 2. Kf3 Kh7,99.6,209.2
+black,1,MiniMax,29,0.67,Qxf3+,-965,1... Qxf3+,0.0,1.0
+black,1,Alpha-Beta,29,0.62,Qxf3+,-965,1... Qxf3+,0.0,1.1
+black,1,Alpha-Beta + ordering,29,0.66,Qxf3+,-965,1... Qxf3+,0.0,1.0
+black,2,MiniMax,508,12.31,Qxd4,17,1... Qxd4 2. Qxf7+,0.0,1.0
+black,2,Alpha-Beta,134,4.04,Qxd4,17,1... Qxd4 2. Qxf7+,73.6,3.0
+black,2,Alpha-Beta + ordering,85,3.32,Qxd4,17,1... Qxd4 2. Qxf7+,83.3,3.7
+black,3,MiniMax,12720,274.0,Qxd4,-211,1... Qxd4 2. Kg3 Qxf2+,0.0,1.0
+black,3,Alpha-Beta,3308,76.68,Qxd4,-211,1... Qxd4 2. Kg3 Qxf2+,74.0,3.6
+black,3,Alpha-Beta + ordering,562,16.03,Qxd4,-211,1... Qxd4 2. Kg3 Qxf2+,95.6,17.1
+black,4,MiniMax,289748,7010.27,Qxd4,-77,1... Qxd4 2. Kh3 Qd7+ 3. Qf5,0.0,1.0
+black,4,Alpha-Beta,13147,375.72,Qxd4,-77,1... Qxd4 2. Kh3 Qd7+ 3. Qf5,95.5,18.7
+black,4,Alpha-Beta + ordering,1834,78.15,Qxd4,-77,1... Qxd4 2. Kh3 Qd7+ 3. Qf5,99.4,89.7

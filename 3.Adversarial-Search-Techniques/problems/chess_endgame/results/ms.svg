@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 324" font-family="system-ui, sans-serif" font-size="11">
+<rect width="840" height="324" fill="#ffffff"/>
+<text x="62" y="20" font-size="13" font-weight="700" fill="#151a26">White to move: execution time (ms)</text>
+<line x1="62" x2="396" y1="256.0" y2="256.0" stroke="#e1e6ef"/>
+<text x="56" y="260.0" text-anchor="end" fill="#677089">0.1</text>
+<line x1="62" x2="396" y1="212.8" y2="212.8" stroke="#e1e6ef"/>
+<text x="56" y="216.8" text-anchor="end" fill="#677089">1</text>
+<line x1="62" x2="396" y1="169.6" y2="169.6" stroke="#e1e6ef"/>
+<text x="56" y="173.6" text-anchor="end" fill="#677089">10</text>
+<line x1="62" x2="396" y1="126.4" y2="126.4" stroke="#e1e6ef"/>
+<text x="56" y="130.4" text-anchor="end" fill="#677089">100</text>
+<line x1="62" x2="396" y1="83.2" y2="83.2" stroke="#e1e6ef"/>
+<text x="56" y="87.2" text-anchor="end" fill="#677089">1,000</text>
+<line x1="62" x2="396" y1="40.0" y2="40.0" stroke="#e1e6ef"/>
+<text x="56" y="44.0" text-anchor="end" fill="#677089">10,000</text>
+<text x="62.0" y="274" text-anchor="middle" fill="#677089">1</text>
+<text x="173.3" y="274" text-anchor="middle" fill="#677089">2</text>
+<text x="284.7" y="274" text-anchor="middle" fill="#677089">3</text>
+<text x="396.0" y="274" text-anchor="middle" fill="#677089">4</text>
+<text x="396" y="292" text-anchor="end" fill="#677089">search depth (plies)</text>
+<polyline fill="none" stroke="#64748b" stroke-width="2" points="62.0,240.4 173.3,184.0 284.7,125.1 396.0,66.8"/>
+<circle cx="62.0" cy="240.4" r="3.5" fill="#64748b"/>
+<circle cx="173.3" cy="184.0" r="3.5" fill="#64748b"/>
+<circle cx="284.7" cy="125.1" r="3.5" fill="#64748b"/>
+<circle cx="396.0" cy="66.8" r="3.5" fill="#64748b"/>
+<polyline fill="none" stroke="#8b5cf6" stroke-width="2" points="62.0,241.2 173.3,188.7 284.7,150.4 396.0,110.0"/>
+<circle cx="62.0" cy="241.2" r="3.5" fill="#8b5cf6"/>
+<circle cx="173.3" cy="188.7" r="3.5" fill="#8b5cf6"/>
+<circle cx="284.7" cy="150.4" r="3.5" fill="#8b5cf6"/>
+<circle cx="396.0" cy="110.0" r="3.5" fill="#8b5cf6"/>
+<polyline fill="none" stroke="#f59e0b" stroke-width="2" points="62.0,242.1 173.3,213.4 284.7,188.2 396.0,167.0"/>
+<circle cx="62.0" cy="242.1" r="3.5" fill="#f59e0b"/>
+<circle cx="173.3" cy="213.4" r="3.5" fill="#f59e0b"/>
+<circle cx="284.7" cy="188.2" r="3.5" fill="#f59e0b"/>
+<circle cx="396.0" cy="167.0" r="3.5" fill="#f59e0b"/>
+<text x="482" y="20" font-size="13" font-weight="700" fill="#151a26">Black to move: execution time (ms)</text>
+<line x1="482" x2="816" y1="256.0" y2="256.0" stroke="#e1e6ef"/>
+<text x="476" y="260.0" text-anchor="end" fill="#677089">0.1</text>
+<line x1="482" x2="816" y1="212.8" y2="212.8" stroke="#e1e6ef"/>
+<text x="476" y="216.8" text-anchor="end" fill="#677089">1</text>
+<line x1="482" x2="816" y1="169.6" y2="169.6" stroke="#e1e6ef"/>
+<text x="476" y="173.6" text-anchor="end" fill="#677089">10</text>
+<line x1="482" x2="816" y1="126.4" y2="126.4" stroke="#e1e6ef"/>
+<text x="476" y="130.4" text-anchor="end" fill="#677089">100</text>
+<line x1="482" x2="816" y1="83.2" y2="83.2" stroke="#e1e6ef"/>
+<text x="476" y="87.2" text-anchor="end" fill="#677089">1,000</text>
+<line x1="482" x2="816" y1="40.0" y2="40.0" stroke="#e1e6ef"/>
+<text x="476" y="44.0" text-anchor="end" fill="#677089">10,000</text>
+<text x="482.0" y="274" text-anchor="middle" fill="#677089">1</text>
+<text x="593.3" y="274" text-anchor="middle" fill="#677089">2</text>
+<text x="704.7" y="274" text-anchor="middle" fill="#677089">3</text>
+<text x="816.0" y="274" text-anchor="middle" fill="#677089">4</text>
+<text x="816" y="292" text-anchor="end" fill="#677089">search depth (plies)</text>
+<polyline fill="none" stroke="#64748b" stroke-width="2" points="482.0,220.3 593.3,165.7 704.7,107.5 816.0,46.7"/>
+<circle cx="482.0" cy="220.3" r="3.5" fill="#64748b"/>
+<circle cx="593.3" cy="165.7" r="3.5" fill="#64748b"/>
+<circle cx="704.7" cy="107.5" r="3.5" fill="#64748b"/>
+<circle cx="816.0" cy="46.7" r="3.5" fill="#64748b"/>
+<polyline fill="none" stroke="#8b5cf6" stroke-width="2" points="482.0,221.8 593.3,186.6 704.7,131.4 816.0,101.6"/>
+<circle cx="482.0" cy="221.8" r="3.5" fill="#8b5cf6"/>
+<circle cx="593.3" cy="186.6" r="3.5" fill="#8b5cf6"/>
+<circle cx="704.7" cy="131.4" r="3.5" fill="#8b5cf6"/>
+<circle cx="816.0" cy="101.6" r="3.5" fill="#8b5cf6"/>
+<polyline fill="none" stroke="#f59e0b" stroke-width="2" points="482.0,220.6 593.3,190.3 704.7,160.7 816.0,131.0"/>
+<circle cx="482.0" cy="220.6" r="3.5" fill="#f59e0b"/>
+<circle cx="593.3" cy="190.3" r="3.5" fill="#f59e0b"/>
+<circle cx="704.7" cy="160.7" r="3.5" fill="#f59e0b"/>
+<circle cx="816.0" cy="131.0" r="3.5" fill="#f59e0b"/>
+<circle cx="62" cy="310" r="5" fill="#64748b"/><text x="72" y="314" fill="#151a26">MiniMax</text>
+<circle cx="232" cy="310" r="5" fill="#8b5cf6"/><text x="242" y="314" fill="#151a26">Alpha-Beta</text>
+<circle cx="402" cy="310" r="5" fill="#f59e0b"/><text x="412" y="314" fill="#151a26">Alpha-Beta + ordering</text>
+</svg>
