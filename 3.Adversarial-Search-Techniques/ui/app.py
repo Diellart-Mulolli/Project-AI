@@ -11,7 +11,6 @@ API
     GET /api/run?problem=compare&side=black&depth=4      the comparison table and the efficiency graphs
 """
 import argparse
-import functools
 import gzip
 import json
 import os
@@ -29,7 +28,7 @@ sys.path.insert(0, ROOT)                        # make `game`, `search`, `proble
 from game.board import ASSIGNMENT_FEN, line_san, parse_fen, play, san, to_fen, with_side    # noqa: E402
 from game.evaluation import ELEMENTS, evaluate, side_values                            # noqa: E402
 from problems.chess_endgame.chess_endgame import VARIANTS, numbered, score_text, table_row  # noqa: E402
-from search.efficiency import best_case, branching_factor, profile                      # noqa: E402
+from search.efficiency import best_case, branching_factor, predict_minimax, profile     # noqa: E402
 from search.minimax import search                                                      # noqa: E402
 from search.trace import Trace, TraceFull                                              # noqa: E402
 
@@ -38,11 +37,14 @@ FILES = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/
          "/style.css": "style.css"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8"}
-MAX_DEPTH = 4
+MAX_DEPTH = 6
+MINIMAX_DEPTH = 4                               # deeper, MiniMax takes minutes: its nodes are counted, its time estimated
 TRACE_NODES = 600
 CACHE_SIZE = 40
 _cache = OrderedDict()
 _lock = threading.Lock()
+_measured = {}                                  # (white, depth) -> the runs of every algorithm
+_clock = threading.RLock()                      # one measurement at a time: two at once would double each other's time
 _running = {}                                   # one lock per search in progress
 
 MODEL = [
@@ -106,9 +108,10 @@ PROBLEMS = {
     "white": side_tab("White to move", "♔", "Find White's best move in the assignment's endgame. White is MAX."),
     "black": side_tab("Black to move", "♚", "The same position with Black to move. Black is MIN."),
     "compare": {"title": "Performance", "icon": "⏱", "method": "MiniMax vs Alpha-Beta", "model": MODEL,
-                "task": "Both algorithms at every depth, measured now on this computer (one run each).",
+                "task": "Both algorithms at every depth, measured now on this computer (one run each). "
+                        f"Beyond depth {MINIMAX_DEPTH} MiniMax's nodes are counted and its time (≈) is estimated. Depth 6 takes up to a minute.",
                 "params": [radio("side", "Side to move", [["white", "White"], ["black", "Black"]], "white"),
-                           slider("depth", "Largest depth (plies)", 1, MAX_DEPTH, 4)]},
+                           slider("depth", "Largest depth (plies)", 1, MAX_DEPTH, 5)]},
 }
 
 
@@ -141,11 +144,25 @@ def frames(pos, moves):
     return out
 
 
-@functools.lru_cache(maxsize=2 * MAX_DEPTH)
 def measured(white, depth):
     """Every algorithm once at one depth. All tabs share these runs, so their graphs and tables agree."""
-    return [(name, "ordered" if ordered else algorithm, *profile(position(white), depth, algorithm, ordered))
-            for name, algorithm, ordered in VARIANTS]
+    key = (white, depth)
+    if key not in _measured:
+        with _clock:
+            if key not in _measured:
+                _measured[key] = measure_all(white, depth)
+    return _measured[key]
+
+
+def measure_all(white, depth):
+    pos, runs = position(white), {}
+    for name, algorithm, ordered in VARIANTS:
+        if algorithm != "minimax" or depth <= MINIMAX_DEPTH:
+            runs[name] = profile(pos, depth, algorithm, ordered)
+    if depth > MINIMAX_DEPTH:
+        base = measured(white, MINIMAX_DEPTH)[0][2]
+        runs["MiniMax"] = predict_minimax(pos, depth, *runs["Alpha-Beta"], base.seconds / base.nodes)
+    return [(name, "ordered" if ordered else algorithm, *runs[name]) for name, algorithm, ordered in VARIANTS]
 
 
 def efficiency(white, max_depth):
@@ -157,7 +174,8 @@ def efficiency(white, max_depth):
         best.append(round(best_case(branching_factor(base.nodes, depth), depth)))
         for name, key, r, watch in results:
             row = table_row(pos, name, r, base)
-            row.update(leaves=r.leaves, cutoffs=r.cutoffs, b=round(branching_factor(r.nodes, depth), 2), levels=watch.levels)
+            row.update(saved=round(100 * (1 - r.nodes / base.nodes), 3), estimated=key == "minimax" and depth > MINIMAX_DEPTH,
+                       leaves=r.leaves, cutoffs=r.cutoffs, b=round(branching_factor(r.nodes, depth), 2), levels=watch.levels)
             if depth == max_depth:
                 moves = [move for move, _ in watch.children(pos)]
                 row["progress"] = [[*step, san(pos, move, moves)] for step, move in zip(watch.progress, moves)]
@@ -178,6 +196,7 @@ def run_side(query, white):
         line = frames(pos, r.pv)
         runs["ordered" if ordered else algorithm] = {
             "name": name, "nodes": r.nodes, "leaves": r.leaves, "cutoffs": r.cutoffs, "ms": round(r.seconds * 1000, 2),
+            "estimated": algorithm == "minimax" and depth > MINIMAX_DEPTH,
             "score": r.score, "score_text": score_text(r.score), "best": line[1]["san"] if r.pv else None,
             "pv": numbered(pos, r.pv), "line": line,
             "trace": {"nodes": trace.nodes, "events": trace.events, "complete": complete}}
@@ -186,7 +205,7 @@ def run_side(query, white):
 
 def run_compare(query):
     white = query.get("side") != "black"
-    graphs = efficiency(white, get_depth(query, 4))
+    graphs = efficiency(white, get_depth(query, 5))
     rows = [run["rows"][k] for k in range(graphs["depth"]) for run in graphs["runs"].values()]
     return {"white": white, "rows": rows, "efficiency": graphs}
 
@@ -199,7 +218,7 @@ def run_cached(query):
     if problem not in RUNNERS:
         raise BadRequest(f"unknown problem {problem!r}")
     # only what changes the answer: the algorithm shown is chosen in the page
-    key = (problem, get_depth(query, 4 if problem == "compare" else 3), query.get("side") == "black" if problem == "compare" else None)
+    key = (problem, get_depth(query, 5 if problem == "compare" else 3), query.get("side") == "black" if problem == "compare" else None)
     with _lock:
         running = _running.setdefault(key, threading.Lock())
     with running:                                   # the same request twice: the second waits for the first's answer

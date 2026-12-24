@@ -14,7 +14,13 @@ const byDepth = (key) => (e, k) => e.runs[k].rows.map((r) => [r.depth, r[key]]);
 const settledBest = (e, k) => { const p = lastRow(e, k).progress; return p.length ? p.find((x) => x[2] === lastRow(e, k).score)[0] : 0; };
 const list = (items) => `<ul>${items.map((t) => `<li>${t}</li>`).join("")}</ul>`;
 const short = (v) => (v >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${+(v / 1e3).toFixed(1)}k` : `${+v.toPrecision(2)}`);
-const less = (e, k) => `${lastRow(e, k).saved.toFixed(1)} %`;
+/* 99.96 must not read as 100.0: only MiniMax's own tree is the whole tree */
+const percent = (v) => `${v.toFixed(v > 99.9 ? 3 : 1)} %`;
+const less = (e, k) => percent(lastRow(e, k).saved);
+const about = (r) => (r.estimated ? "≈ " : "");
+const msText = (r) => about(r) + fmt(r.estimated ? Math.round(r.ms) : r.ms);
+const faster = (e, k) => `${about(lastRow(e, "minimax"))}${fmt(lastRow(e, "minimax").estimated ? Math.round(lastRow(e, k).speedup) : lastRow(e, k).speedup)}×`;
+const guessed = (e) => e.runs.minimax.rows.filter((r) => r.estimated).map((r) => r.depth);
 
 /* discrete: x is a depth or a ply, else a number of nodes; scale: the starting scales */
 const GRAPHS = {
@@ -28,10 +34,12 @@ const GRAPHS = {
   },
   ms: {
     label: "Time", x: "search depth (plies)", y: "execution time (ms)", discrete: true, scale: { y: "log" }, points: byDepth("ms"),
+    estimate: (e, k, x) => e.runs[k].rows[x - 1].estimated,
     notes: (e) => ["The time follows the number of nodes, so the lines look like those of the Nodes graph.",
       `Here one node takes ${ALGOS.map((k) => `<b>${(1000 * lastRow(e, k).ms / lastRow(e, k).nodes).toFixed(0)} µs</b> (${ALGO_SHORT[k]})`).join(", ")}. A pruned tree has fewer leaves for every node that generates moves, so its average node costs more.`,
-      `At depth ${e.depth}, Alpha-Beta is <b>${lastRow(e, "alphabeta").speedup}×</b> faster than MiniMax, and <b>${lastRow(e, "ordered").speedup}×</b> with captures first.`,
-      "Measured now on this computer, one run each: the times vary, the node counts do not."],
+      `At depth ${e.depth}, Alpha-Beta is <b>${faster(e, "alphabeta")}</b> faster than MiniMax, and <b>${faster(e, "ordered")}</b> with captures first.`,
+      ...(guessed(e).length ? [`Dashed circles (≈) are <b>estimates</b>: at depth ${guessed(e).join(" and ")} MiniMax would take too long to run here, so its nodes are counted exactly and multiplied by its time per node at depth ${guessed(e)[0] - 1}.`] : []),
+      "The rest is measured now on this computer, one run each: the times vary, the node counts do not."],
   },
   b: {
     label: "Branching b*", x: "search depth (plies)", y: "effective branching factor b*", discrete: true, scale: { y: "lin" }, points: byDepth("b"),
@@ -150,7 +158,7 @@ class GraphView {
       add("path", { d: path(s.points), class: `line ${s.k}` }, lines);
       const p = s.points[s.points.length - 1];
       if (g.discrete) s.points.forEach(([x, y], i) => {
-        const dot = add("circle", { cx: X.at(x), cy: Y.at(y), r: 5, class: `end ${s.k}` });
+        const dot = add("circle", { cx: X.at(x), cy: Y.at(y), r: 5, class: `end ${s.k}` + (g.estimate && g.estimate(e, s.k, x) ? " estimate" : "") });
         if (animate) pop(dot, { duration: 400, delay: 150 + (800 * i) / s.points.length });
       });
       else {
@@ -185,8 +193,8 @@ class GraphView {
         const v = at(s);
         if (v === undefined) continue;
         const gain = s.k !== "minimax" && mm && this.key !== "b" ? (this.key === "ms" ? ` <span class="muted">${(mm / Math.max(v, 1e-6)).toFixed(1)}× faster</span>`
-          : ` <span class="muted">${(100 * (1 - v / mm)).toFixed(1)} % fewer</span>`) : "";
-        row(s.k, s.name, `<b>${num(v)}</b>${this.key === "ms" ? " ms" : ""}${gain}`);
+          : ` <span class="muted">${percent(100 * (1 - v / mm))} fewer</span>`) : "";
+        row(s.k, s.name, `${g.estimate && g.estimate(this.data, s.k, x) ? "≈ " : ""}<b>${num(v)}</b>${this.key === "ms" ? " ms" : ""}${gain}`);
       }
       const d = g.dashed && g.dashed(this.data).points.find((p) => p[0] === x);
       if (d) row("theory", "best case in theory", `<b>${num(d[1])}</b>`);
@@ -220,7 +228,7 @@ function algoCards(e, chosen) {
       el("div", { class: "cmp-verdict" }, [`✓ ${r.best_move}`, el("small", { text: `score ${signed(r.score)}` })]),
       el("table", {}, rows.map(([label, key, plain]) => {
         const star = !plain && best(key);
-        return el("tr", {}, [el("td", { text: label }), el("td", { class: star ? "best" : "", text: key === "saved" ? (k === "minimax" ? "–" : `${r.saved.toFixed(1)} %`) : fmt(r[key]) + (star ? " ★" : "") })]);
+        return el("tr", {}, [el("td", { text: label }), el("td", { class: star ? "best" : "", text: key === "saved" ? (k === "minimax" ? "–" : percent(r.saved)) : key === "ms" ? msText(r) + (star ? " ★" : "") : fmt(r[key]) + (star ? " ★" : "") })]);
       }))]);
   }));
 }
@@ -242,7 +250,7 @@ function openGraphs(key = store.get("d3-graph", "nodes")) {
     main.classList.toggle("whole", key === TABLE);
     if (key === TABLE) {
       main.replaceChildren(el("div", { class: "cmp-table" }, table(["depth", "algorithm", "nodes", "ms", "b*", "cut-offs", "best", "score", "principal variation"],
-        rows.map((r) => [r.depth, r.algorithm, fmt(r.nodes), fmt(r.ms), r.b, fmt(r.cutoffs), r.best_move, signed(r.score), r.pv]), { num: [2, 3, 4, 5, 7] })));
+        rows.map((r) => [r.depth, r.algorithm, fmt(r.nodes), msText(r), r.b, fmt(r.cutoffs), r.best_move, signed(r.score), r.pv]), { num: [2, 3, 4, 5, 7] })));
     } else {
       main.replaceChildren(view.box, notes);
       view.show(key);

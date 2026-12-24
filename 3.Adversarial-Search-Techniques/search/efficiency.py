@@ -4,6 +4,7 @@ Profile runs the same minimax() and alphabeta() as search/minimax.py and only wa
     levels      nodes visited at each ply
     progress    [nodes visited so far, root moves settled, best score so far] after every root move
 """
+from game.board import successors
 from search.minimax import Search, search
 
 
@@ -43,6 +44,48 @@ def profile(pos, depth, algorithm, ordered=False):
     """(SearchResult, Profile) of one run."""
     watch = Profile(ordered)
     return search(pos, depth, algorithm, ordered, run=watch), watch
+
+
+def full_tree(pos, depth):
+    """(nodes per level, leaves, nodes below each root move) of the tree MiniMax visits, without searching it.
+    Positions that several move orders reach are counted once and reused, so this is far quicker than MiniMax."""
+    seen = {}
+
+    def count(pos, depth):
+        if not depth:
+            return (1,), 1
+        key = ("".join(pos.board), pos.white, pos.castling, pos.ep, depth)       # the clocks do not change the moves
+        if key not in seen:
+            below = [count(child, depth - 1) for _, child in successors(pos)] if depth > 1 else [((1,), 1)] * len(successors(pos))
+            seen[key] = combine(below)
+        return seen[key]
+
+    def combine(below):
+        if not below:                                                            # mate or stalemate
+            return (1,), 1
+        levels = [1] + [0] * max(len(part) for part, _ in below)
+        for part, _ in below:
+            for ply, nodes in enumerate(part, 1):
+                levels[ply] += nodes
+        return tuple(levels), sum(leaves for _, leaves in below)
+
+    below = [count(child, depth - 1) for _, child in successors(pos)] if depth else []
+    levels, leaves = combine(below)
+    return list(levels), leaves, [sum(part) for part, _ in below]
+
+
+def predict_minimax(pos, depth, alphabeta, watch, seconds_per_node):
+    """What profile(pos, depth, "minimax") would return, for depths where running it takes minutes.
+    The nodes are counted exactly. Score, line and best score so far are those of Alpha-Beta in the same
+    move order, which are always MiniMax's. Only the time is an estimate."""
+    levels, leaves, below = full_tree(pos, depth)
+    whole, nodes = Profile(), 1
+    for i, (part, step) in enumerate(zip(below, watch.progress), 1):
+        nodes += part
+        whole.progress.append([nodes, i, step[2]])
+    whole.levels = levels
+    return alphabeta._replace(algorithm="minimax", nodes=sum(levels), leaves=leaves, cutoffs=0,
+                              seconds=sum(levels) * seconds_per_node), whole
 
 
 def branching_factor(nodes, depth):

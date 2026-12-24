@@ -452,6 +452,10 @@ algorithm with the best values starred, and a graph with linear or log scales. H
 Alpha-Beta with ordering together. The graphs are nodes by depth (with the best case in theory), time by depth, the
 effective branching factor b\*, nodes per level, and the progress of each search; the last tab is the full table.
 
+The graphs go up to depth 6. MiniMax is really run up to depth 4. At depths 5 and 6 (up to 155 million nodes) it would
+take minutes to an hour, so its nodes are counted exactly without searching and its time is an estimate, marked ≈.
+Alpha-Beta is always run. Depth 6 takes up to a minute the first time.
+
 Moves glide over the board, taken pieces fade out, tree rows unfold, pruned moves are crossed out one by one and
 the charts draw themselves. The effects use the browser's own animations (no library), get shorter as the player
 runs faster, and are off when the system asks for reduced motion.

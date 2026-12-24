@@ -442,13 +442,13 @@ function drawSide(d) {
 
   $("results-title").textContent = `${r.name}: result`;
   const facts = [["Best move", r.best || "–"], ["Evaluation score", r.score_text], ["Nodes explored", fmt(r.nodes)],
-    ["Execution time", `${fmt(r.ms)} ms`], ["Principal variation", r.pv || "–"]];
+    ["Execution time", `${msText(r)} ms`], ["Principal variation", r.pv || "–"]];
   const keys = Object.keys(d.runs), mm = d.runs.minimax;
   $("results").replaceChildren(
     el("dl", { class: "keyfacts" }, facts.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", { text: v })])),
     table(["", "nodes", "ms", "move", "score"], keys.map((k) => {
       const x = d.runs[k];
-      return [x.name.replace("Alpha-Beta + ordering", "α-β + order"), fmt(x.nodes), fmt(x.ms), x.best || "–", signed(x.score)];
+      return [x.name.replace("Alpha-Beta + ordering", "α-β + order"), fmt(x.nodes), msText(x), x.best || "–", signed(x.score)];
     }), { num: [1, 2, 4], sel: keys.indexOf(key), pick: (i) => {
       Object.assign(S.params[S.current], { algorithm: keys[i] === "minimax" ? "minimax" : "alphabeta" },
         keys[i] === "minimax" ? {} : { ordering: keys[i] === "ordered" ? "on" : "off" });
@@ -460,7 +460,7 @@ function drawSide(d) {
   countUp(document.querySelectorAll("#results .keyfacts dd")[2], r.nodes);
   if (S.intro) fx($("badge"), { opacity: 0, transform: "scale(.7)" }, { duration: 450, delay: 300, easing: SPRING });
 }
-const saved = (x, base) => (100 * (1 - x.nodes / base.nodes)).toFixed(1) + " %";
+const saved = (x, base) => percent(100 * (1 - x.nodes / base.nodes));
 
 function drawLine(d, r) {
   setSteps(r.line.length, (i) => {
@@ -616,7 +616,7 @@ function drawPerformance(d) {
   noRepr();
   const deepest = d.rows[d.rows.length - 1].depth, last = d.rows.filter((r) => r.depth === deepest);
   const [mm, ab, ord] = last;
-  stage(`${d.white ? "White" : "Black"} to move, depth 1–${deepest}`, `Alpha-Beta: ${ab.saved} % fewer nodes at depth ${deepest}`, true);
+  stage(`${d.white ? "White" : "Black"} to move, depth 1–${deepest}`, `Alpha-Beta: ${percent(ab.saved)} fewer nodes at depth ${deepest}`, true);
   $("eff-card").style.display = "none";                                     // the stage has the large graph
   let key = store.get("d3-graph", "nodes");
   if (!GRAPHS[key]) key = "nodes";
@@ -629,12 +629,12 @@ function drawPerformance(d) {
   pick(key);
   $("viz").replaceChildren(el("div", { class: "perf" }, [picker, view.box]));
   const same = d.rows.every((r) => { const b = d.rows.find((x) => x.depth === r.depth); return b.score === r.score && b.best_move === r.best_move; });
-  $("info").innerHTML = `At depth ${deepest}: MiniMax <b>${fmt(mm.nodes)}</b> nodes, Alpha-Beta <b>${fmt(ab.nodes)}</b> (${ab.speedup}× faster), `
-    + `with captures first <b>${fmt(ord.nodes)}</b> (${ord.speedup}× faster). `
+  $("info").innerHTML = `At depth ${deepest}: MiniMax <b>${fmt(mm.nodes)}</b> nodes, Alpha-Beta <b>${fmt(ab.nodes)}</b> (${faster(d.efficiency, "alphabeta")} faster), `
+    + `with captures first <b>${fmt(ord.nodes)}</b> (${faster(d.efficiency, "ordered")} faster). `
     + (same ? "Every algorithm returned <b>the same best move and score</b> at every depth." : "The algorithms did not agree at every depth: see the table.");
   $("results-title").textContent = "Comparison table";
   $("results").replaceChildren(table(["depth", "algorithm", "nodes", "ms", "best"], d.rows.map((r) =>
-    [r.depth, r.algorithm.replace("Alpha-Beta + ordering", "α-β + order"), fmt(r.nodes), fmt(r.ms), r.best_move]), { num: [2, 3] }));
+    [r.depth, r.algorithm.replace("Alpha-Beta + ordering", "α-β + order"), fmt(r.nodes), msText(r), r.best_move]), { num: [2, 3] }));
   if (S.intro) $("results").querySelectorAll("tr").forEach((tr, i) => fx(tr, { opacity: 0, transform: "translateY(6px)" }, { duration: 300, delay: i * 35 }));
   $("chart-title").textContent = "Effect of depth and pruning";
   const at = (name, depth) => d.rows.find((r) => r.algorithm === name && r.depth === depth);
@@ -642,7 +642,7 @@ function drawPerformance(d) {
   $("chart").replaceChildren(
     table(["depth", "MiniMax grows", "α-β saves", "α-β + order saves"], depths.map((k) => [k,
       k > 1 ? `× ${(at("MiniMax", k).nodes / at("MiniMax", k - 1).nodes).toFixed(1)}` : "–",
-      `${at("Alpha-Beta", k).saved.toFixed(1)} %`, `${at("Alpha-Beta + ordering", k).saved.toFixed(1)} %`]), { num: [1, 2, 3] }),
+      percent(at("Alpha-Beta", k).saved), percent(at("Alpha-Beta + ordering", k).saved)]), { num: [1, 2, 3] }),
     el("p", { class: "note", text: "Growth: nodes compared with one ply less. Saved: nodes that Alpha-Beta did not visit. Times vary between runs; node counts do not." }));
 }
 

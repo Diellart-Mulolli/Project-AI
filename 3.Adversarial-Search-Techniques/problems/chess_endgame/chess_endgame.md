@@ -171,6 +171,18 @@ MiniMax and Alpha-Beta return the same variation.
 **Interactive graphs.** `python3 ui/app.py`, then press `C` or click the small graph next to any search: nodes, time,
 b\*, nodes per level and the progress of each search, for the three algorithms together.
 
+The graphs reach depth 6:
+
+| Side to move | Depth | MiniMax | Alpha-Beta | Alpha-Beta + ordering |
+|---|:---:|---:|---:|---:|
+| White | 5 | 2,373,529 | 69,006 | 4,299 |
+| White | 6 | 55,731,657 | 518,490 | 11,576 |
+| Black | 5 | 6,938,728 | 158,045 | 30,107 |
+| Black | 6 | 155,449,744 | 835,235 | 64,100 |
+
+Beyond depth 4 MiniMax is not run: `full_tree()` in `search/efficiency.py` counts its nodes exactly, reusing the
+counts of positions that several move orders reach. Its time (≈) is an estimate: nodes × time per node at depth 4.
+
 ## Conclusion
 
 Alpha-Beta Pruning reduced the explored nodes by more than 90 % at depth 4 and returned the same best move,

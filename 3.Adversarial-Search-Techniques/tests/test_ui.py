@@ -67,6 +67,19 @@ class UiTest(unittest.TestCase):
             self.assertEqual((rows[-1]["nodes"], rows[-1]["ms"], rows[-1]["best_move"]), (r["nodes"], r["ms"], r["best"]))
             self.assertEqual(len(rows[-1]["progress"]), 28)
 
+    def test_deep_minimax_is_marked_as_estimated(self):
+        with mock.patch.object(app, "MINIMAX_DEPTH", 1):
+            app._measured.clear()
+            app._cache.clear()
+            try:
+                d = run(problem="white", depth=2)
+            finally:
+                app._measured.clear()
+                app._cache.clear()
+        self.assertEqual({k: r["estimated"] for k, r in d["runs"].items()}, {"minimax": True, "alphabeta": False, "ordered": False})
+        self.assertEqual([r["estimated"] for r in d["efficiency"]["runs"]["minimax"]["rows"]], [False, True])
+        self.assertEqual(d["runs"]["minimax"]["nodes"], run(problem="white", depth=2)["runs"]["minimax"]["nodes"])
+
     def test_depth_is_limited(self):
         self.assertEqual([app.get_depth({"depth": x}, 3) for x in ("99", "-1", "x")], [app.MAX_DEPTH, 1, 3])
 
