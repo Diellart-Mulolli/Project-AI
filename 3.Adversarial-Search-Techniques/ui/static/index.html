@@ -22,7 +22,7 @@
       <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>one step</td></tr>
       <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>first / last step</td></tr>
       <tr><td><kbd>S</kbd></td><td>search / solution</td></tr>
-      <tr><td><kbd>C</kbd></td><td>full comparison</td></tr>
+      <tr><td><kbd>C</kbd></td><td>efficiency graphs</td></tr>
       <tr><td><kbd>Esc</kbd></td><td>close</td></tr>
     </table>
   </div>
@@ -73,8 +73,14 @@
       <h2 id="results-title">Results</h2>
       <div id="results"></div>
     </div>
-    <div class="card chart-card" id="chart-card" title="Click for the full comparison (C)">
-      <h2><span id="chart-title">Chart</span><button class="icon-btn small" id="cmp-open" title="Full comparison (C)">⤢</button></h2>
+    <div class="card eff-card" id="eff-card" title="Click for all graphs (C)">
+      <h2>MiniMax vs Alpha-Beta<button class="icon-btn small" title="All graphs (C)">⤢ graphs</button></h2>
+      <div id="mini-bars"></div>
+      <svg id="mini" preserveAspectRatio="none" role="button" tabindex="0" aria-label="Progress of each search; click for all graphs"></svg>
+      <div class="legend" id="mini-legend"></div>
+    </div>
+    <div class="card chart-card" id="chart-card" title="Click for the efficiency graphs (C)">
+      <h2><span id="chart-title">Chart</span><button class="icon-btn small" id="cmp-open" title="Efficiency graphs (C)">⤢</button></h2>
       <div id="chart"></div>
     </div>
   </section>
@@ -90,6 +96,7 @@
     <div class="sheet-body" id="modal-body"></div>
   </div>
 </div>
+<script src="/compare.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

@@ -58,6 +58,15 @@ class UiTest(unittest.TestCase):
                          [(k, name) for k in (1, 2) for name, _, _ in app.VARIANTS])
         self.assertEqual(d["rows"][3]["nodes"], 508)
 
+    def test_every_search_has_the_same_graphs(self):
+        side, table = run(problem="black", depth=2), run(problem="compare", side="black", depth=2)
+        self.assertEqual(side["efficiency"], table["efficiency"])
+        for key, r in side["runs"].items():
+            rows = side["efficiency"]["runs"][key]["rows"]
+            self.assertEqual([x["depth"] for x in rows], [1, 2])
+            self.assertEqual((rows[-1]["nodes"], rows[-1]["ms"], rows[-1]["best_move"]), (r["nodes"], r["ms"], r["best"]))
+            self.assertEqual(len(rows[-1]["progress"]), 28)
+
     def test_depth_is_limited(self):
         self.assertEqual([app.get_depth({"depth": x}, 3) for x in ("99", "-1", "x")], [app.MAX_DEPTH, 1, 3])
 
@@ -93,7 +102,7 @@ class UiTest(unittest.TestCase):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         base = f"http://127.0.0.1:{server.server_address[1]}"
         try:
-            for path, text in (("/", b"MiniMax and Alpha-Beta"), ("/app.js", b"boardSvg"), ("/style.css", b".t-node"),
+            for path, text in (("/", b"MiniMax and Alpha-Beta"), ("/app.js", b"boardSvg"), ("/compare.js", b"GraphView"), ("/style.css", b".t-node"),
                                ("/api/problems", b"White to move")):
                 with urllib.request.urlopen(base + path) as r:
                     self.assertIn(text, r.read())

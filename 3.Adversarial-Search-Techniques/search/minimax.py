@@ -108,13 +108,13 @@ class Search:
         return score, line
 
 
-def search(pos, depth, algorithm="alphabeta", ordered=False, trace=None):
-    """Run one algorithm to a fixed depth (in plies) and measure it."""
+def search(pos, depth, algorithm="alphabeta", ordered=False, trace=None, run=None):
+    """Run one algorithm to a fixed depth (in plies) and measure it. `run`: a Search of your own."""
     if algorithm not in ALGORITHMS:
         raise ValueError(f"unknown algorithm {algorithm!r}")
     if depth < 1:
         raise ValueError("the depth must be at least 1")
-    run = Search(ordered, trace)
+    run = run or Search(ordered, trace)
     started = time.perf_counter()
     score, pv = getattr(run, algorithm)(pos, depth)
     seconds = time.perf_counter() - started

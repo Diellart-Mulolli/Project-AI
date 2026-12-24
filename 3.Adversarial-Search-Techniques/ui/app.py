@@ -6,10 +6,12 @@
 API
     GET /api/problems                          the tabs: parameters and model text
     GET /api/run?problem=white&depth=3         searches the position with every algorithm and returns
-                                               the results, the best line and the start of each search
-    GET /api/run?problem=compare&side=black&depth=4      the comparison table
+                                               the results, the best line, the start of each search
+                                               and the efficiency graphs
+    GET /api/run?problem=compare&side=black&depth=4      the comparison table and the efficiency graphs
 """
 import argparse
+import functools
 import gzip
 import json
 import os
@@ -24,14 +26,16 @@ from urllib.parse import parse_qs, urlparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)                        # make `game`, `search`, `problems` importable
 
-from game.board import ASSIGNMENT_FEN, line_san, parse_fen, play, to_fen, with_side    # noqa: E402
+from game.board import ASSIGNMENT_FEN, line_san, parse_fen, play, san, to_fen, with_side    # noqa: E402
 from game.evaluation import ELEMENTS, evaluate, side_values                            # noqa: E402
-from problems.chess_endgame.chess_endgame import VARIANTS, compare, numbered, score_text  # noqa: E402
+from problems.chess_endgame.chess_endgame import VARIANTS, numbered, score_text, table_row  # noqa: E402
+from search.efficiency import best_case, branching_factor, profile                      # noqa: E402
 from search.minimax import search                                                      # noqa: E402
 from search.trace import Trace, TraceFull                                              # noqa: E402
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
-FILES = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/style.css": "style.css"}
+FILES = {"/": "index.html", "/index.html": "index.html", "/app.js": "app.js", "/compare.js": "compare.js",
+         "/style.css": "style.css"}
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8"}
 MAX_DEPTH = 4
@@ -137,11 +141,34 @@ def frames(pos, moves):
     return out
 
 
+@functools.lru_cache(maxsize=2 * MAX_DEPTH)
+def measured(white, depth):
+    """Every algorithm once at one depth. All tabs share these runs, so their graphs and tables agree."""
+    return [(name, "ordered" if ordered else algorithm, *profile(position(white), depth, algorithm, ordered))
+            for name, algorithm, ordered in VARIANTS]
+
+
+def efficiency(white, max_depth):
+    """The data of the graphs: one row per depth for every algorithm."""
+    pos, runs, best = position(white), {}, []
+    for depth in range(1, max_depth + 1):
+        results = measured(white, depth)
+        base = results[0][2]
+        best.append(round(best_case(branching_factor(base.nodes, depth), depth)))
+        for name, key, r, watch in results:
+            row = table_row(pos, name, r, base)
+            row.update(leaves=r.leaves, cutoffs=r.cutoffs, b=round(branching_factor(r.nodes, depth), 2), levels=watch.levels)
+            if depth == max_depth:
+                moves = [move for move, _ in watch.children(pos)]
+                row["progress"] = [[*step, san(pos, move, moves)] for step, move in zip(watch.progress, moves)]
+            runs.setdefault(key, {"name": name, "rows": []})["rows"].append(row)
+    return {"white": white, "depth": max_depth, "runs": runs, "best_case": best}
+
+
 def run_side(query, white):
     pos, depth = position(white), get_depth(query, 3)
-    runs = {}
-    for name, algorithm, ordered in VARIANTS:
-        r = search(pos, depth, algorithm, ordered)
+    graphs, runs = efficiency(white, depth), {}
+    for (name, algorithm, ordered), (_, _, r, _) in zip(VARIANTS, measured(white, depth)):
         trace = Trace(TRACE_NODES)                      # a second run, so that recording does not count as search time
         try:
             search(pos, depth, algorithm, ordered, trace)
@@ -154,12 +181,14 @@ def run_side(query, white):
             "score": r.score, "score_text": score_text(r.score), "best": line[1]["san"] if r.pv else None,
             "pv": numbered(pos, r.pv), "line": line,
             "trace": {"nodes": trace.nodes, "events": trace.events, "complete": complete}}
-    return {"white": white, "depth": depth, "elements": list(ELEMENTS), "runs": runs}
+    return {"white": white, "depth": depth, "elements": list(ELEMENTS), "runs": runs, "efficiency": graphs}
 
 
 def run_compare(query):
     white = query.get("side") != "black"
-    return {"white": white, "rows": compare(position(white), get_depth(query, 4), repeat=1)}
+    graphs = efficiency(white, get_depth(query, 4))
+    rows = [run["rows"][k] for k in range(graphs["depth"]) for run in graphs["runs"].values()]
+    return {"white": white, "rows": rows, "efficiency": graphs}
 
 
 RUNNERS = {"white": lambda q: run_side(q, True), "black": lambda q: run_side(q, False), "compare": run_compare}

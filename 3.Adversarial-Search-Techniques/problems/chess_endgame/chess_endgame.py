@@ -75,12 +75,17 @@ def compare(pos, max_depth, repeat=3):
         for name, algorithm, ordered in VARIANTS:
             r = measure(pos, depth, algorithm, ordered, repeat)
             base = base or r
-            moves = line_san(pos, r.pv)
-            rows.append({"side": "white" if pos.white else "black", "depth": depth, "algorithm": name, "nodes": r.nodes,
-                         "ms": round(r.seconds * 1000, 2), "best_move": moves[0] if moves else "-", "score": r.score,
-                         "pv": numbered(pos, r.pv), "saved": round(100 * (1 - r.nodes / base.nodes), 1),
-                         "speedup": round(base.seconds / max(r.seconds, 1e-9), 1)})
+            rows.append(table_row(pos, name, r, base))
     return rows
+
+
+def table_row(pos, name, r, base):
+    """One line of the comparison table; base: MiniMax at the same depth."""
+    moves = line_san(pos, r.pv)
+    return {"side": "white" if pos.white else "black", "depth": r.depth, "algorithm": name, "nodes": r.nodes,
+            "ms": round(r.seconds * 1000, 2), "best_move": moves[0] if moves else "-", "score": r.score,
+            "pv": numbered(pos, r.pv), "saved": round(100 * (1 - r.nodes / base.nodes), 1),
+            "speedup": round(base.seconds / max(r.seconds, 1e-9), 1)}
 
 
 def markdown(rows):
@@ -198,6 +203,7 @@ def main(argv=None):
     for pos in positions:
         report(pos, [(ALGORITHMS[a] + (" (captures first)" if args.ordered else ""), search(pos, depth, a, args.ordered))
                      for a in algorithms])
+    print("Graphs of both algorithms: results/nodes.svg and results/ms.svg, or interactive with python3 ui/app.py (key C)")
     return 0
 
 

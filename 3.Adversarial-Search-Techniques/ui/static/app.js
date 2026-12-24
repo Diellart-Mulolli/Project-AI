@@ -1,8 +1,8 @@
 "use strict";
 /* Adversarial Search: the page for Detyra 3.
    The server runs the searches (/api/run); this file draws what comes back. The shell (tabs,
-   parameters, player, pop-up) is the one of the Detyra 2 page; the chess board, the game tree and
-   the performance chart are new. */
+   parameters, player, pop-up) is the one of the Detyra 2 page; the chess board, the game tree are
+   new. The efficiency graphs are in compare.js. */
 
 const $ = (id) => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
@@ -39,7 +39,7 @@ const store = {
 };
 
 const S = { problems: null, current: null, params: store.get("d3-params", {}), seg: {}, data: null, token: 0,
-  steps: 1, step: 0, timer: null, onStep: null, clock: null, mode: store.get("d3-mode", {}), repr: null, metric: "nodes",
+  steps: 1, step: 0, timer: null, onStep: null, clock: null, mode: store.get("d3-mode", {}), repr: null,
   delta: 0, intro: false };             // delta: +1 / -1 when the player moved one step, else 0; intro: first drawing of a run
 
 /* ------------------------------------------------------------------ effects (Web Animations API, no library) */
@@ -100,7 +100,8 @@ async function init() {
   $("keys-btn").addEventListener("click", () => $("keys-pop").classList.toggle("on"));
   $("repr").addEventListener("click", () => S.repr && openModal(`Python value: ${S.repr.type}`, S.repr.note || "",
     el("pre", { class: "full-value", text: S.repr.full })));
-  $("chart-card").addEventListener("click", openCompare);
+  for (const id of ["eff-card", "chart-card"]) $(id).addEventListener("click", () => openGraphs(id === "eff-card" ? "progress" : undefined));
+  $("mini").addEventListener("keydown", (e) => { if (e.key === "Enter") openGraphs("progress"); });
   $("modal-close").addEventListener("click", closeModal);
   $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) closeModal(); });
   document.addEventListener("keydown", onKey);
@@ -127,7 +128,7 @@ function onKey(e) {
   if ($("modal").classList.contains("on")) return;
   if (e.key >= "1" && e.key <= "3") { select(ORDER[+e.key - 1]); return; }
   if (e.key === "s" || e.key === "S") { toggleMode(); return; }
-  if (e.key === "c" || e.key === "C") { openCompare(); return; }
+  if (e.key === "c" || e.key === "C") { openGraphs(); return; }
   const actions = { " ": "play", ArrowLeft: "prev", ArrowRight: "next", Home: "first", End: "last" };
   if (!actions[e.key] || S.steps <= 1) return;
   if (e.key === " " && e.target.tagName === "BUTTON") return;             // Space presses the focused button
@@ -202,6 +203,8 @@ function renderModel() {
   $("segments").replaceChildren(...p.model.map(([name], k) =>
     el("button", { class: k === i ? "on" : "", text: name, onclick: () => { S.seg[S.current] = k; renderModel(); fx($("model-body"), { opacity: 0, transform: "translateX(10px)" }, { duration: 260 }); } })));
   $("model-body").innerHTML = p.model[i][1];
+  const [graph, text] = { "MiniMax": ["nodes", "How MiniMax grows"], "α-β": ["levels", "Where Alpha-Beta prunes"], "Big-O": ["b", "The measured branching factor"] }[p.model[i][0]] || [];
+  if (graph) $("model-body").append(el("button", { class: "graph-link", text: `📈 ${text}`, title: "Open the graphs", onclick: () => openGraphs(graph) }));
 }
 
 /* ------------------------------------------------------------------ running */
@@ -309,7 +312,8 @@ function noRepr() { S.repr = null; $("repr").style.display = "none"; }
 
 /* ------------------------------------------------------------------ the pop-up */
 
-function openModal(title, sub, body, tools = []) {
+function openModal(title, sub, body, tools = [], wide = false) {
+  document.querySelector("#modal .sheet").classList.toggle("wide", wide);
   $("modal-title").textContent = title;
   $("modal-sub").textContent = sub || "";
   $("modal-tools").replaceChildren(...tools);
@@ -329,13 +333,6 @@ function toggle(label, options, value, onPick) {
   }
   return box;
 }
-function card(title, color, rows, best = []) {
-  return el("div", { class: "cmp-card" }, [
-    el("h3", {}, [color ? el("i", { style: `background:${color}` }) : null, title]),
-    el("dl", {}, rows.flatMap(([k, v], i) => [el("dt", { text: k }), el("dd", { class: best.includes(i) ? "best" : "", html: String(v) })])),
-  ]);
-}
-
 /* ------------------------------------------------------------------ small widgets */
 
 function table(headers, rows, { num = [], sel = -1, pick = null } = {}) {
@@ -349,7 +346,7 @@ function table(headers, rows, { num = [], sel = -1, pick = null } = {}) {
   return t;
 }
 
-function bars(rows) {
+function bars(rows, animate = true) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   const scale = (v) => Math.log10(1 + v) / Math.log10(1 + max);
   const box = el("div", { class: "bars" }, rows.map((r) => el("div", { class: "bar" }, [
@@ -357,38 +354,8 @@ function bars(rows) {
     el("div", { class: "track" }, el("div", { class: "fill", style: `width:${scale(r.value) * 100}%;background:${r.color}` })),
     el("span", { class: "v", text: fmt(r.value) }),
   ])));
-  requestAnimationFrame(() => box.querySelectorAll(".fill").forEach((f, i) => fx(f, { width: "0%" }, { duration: 700, delay: i * 90 })));
+  if (animate) requestAnimationFrame(() => box.querySelectorAll(".fill").forEach((f, i) => fx(f, { width: "0%" }, { duration: 700, delay: i * 90 })));
   return box;
-}
-
-/* series: [{name, color, points: [[depth, value]]}], logarithmic vertical axis */
-function logChart(series, { w = 620, h = 380, yLabel = "" } = {}) {
-  const L = 62, R = 16, T = 24, B = 36;
-  const xs = series.flatMap((s) => s.points.map((p) => p[0])), ys = series.flatMap((s) => s.points.map((p) => Math.max(p[1], 0.01)));
-  const x0 = Math.min(...xs), x1 = Math.max(...xs);
-  const lo = Math.floor(Math.log10(Math.min(...ys))), hi = Math.max(lo + 1, Math.ceil(Math.log10(Math.max(...ys))));
-  const X = (x) => (x1 === x0 ? (L + w - R) / 2 : L + 14 + ((x - x0) / (x1 - x0)) * (w - L - R - 28));
-  const Y = (y) => h - B - ((Math.log10(Math.max(y, 0.01)) - lo) / (hi - lo)) * (h - T - B);
-  const svg = sv("svg", { viewBox: `0 0 ${w} ${h}`, class: "chart perf", role: "img", "aria-label": yLabel + " by search depth" });
-  for (let e = lo; e <= hi; e++) {
-    svg.append(sv("line", { x1: L, x2: w - R, y1: Y(10 ** e), y2: Y(10 ** e), class: "grid" }));
-    svg.append(sv("text", { x: L - 6, y: Y(10 ** e) + 3, "text-anchor": "end", text: e >= 0 ? fmt(10 ** e) : String(+(10 ** e).toFixed(-e)) }));
-  }
-  for (let x = x0; x <= x1; x++) svg.append(sv("text", { x: X(x), y: h - B + 16, "text-anchor": "middle", text: x }));
-  svg.append(sv("text", { x: w - R, y: h - 4, "text-anchor": "end", text: "search depth (plies)" }));
-  svg.append(sv("text", { x: 4, y: 12, text: yLabel + " (log scale)" }));
-  for (const [si, s] of series.entries()) {
-    const line = sv("polyline", { points: s.points.map(([x, y]) => `${X(x)},${Y(y)}`).join(" "), class: "series", stroke: s.color, "stroke-width": 2 });
-    svg.append(line);
-    drawIn(line, { duration: 900, delay: si * 180 });
-    for (const [k, [x, y]] of s.points.entries()) {
-      const dot = sv("circle", { cx: X(x), cy: Y(y), r: 4.5, fill: s.color, class: "dot" }, sv("title", { text: `${s.name}, depth ${x}: ${fmt(y)}` }));
-      svg.append(dot);
-      pop(dot, { duration: 400, delay: si * 180 + (900 * k) / Math.max(1, s.points.length - 1) });
-    }
-  }
-  return el("div", { style: "width:100%" }, [svg, el("div", { class: "legend" }, series.map((s) =>
-    el("span", {}, [el("i", { style: `background:${s.color}` }), s.name])))]);
 }
 
 function stage(title, badge, good) {
@@ -460,15 +427,17 @@ function boardSvg(board, move, { slide = null, back = null } = {}) {
 
 /* ------------------------------------------------------------------ White to move / Black to move */
 
-function chosenRun(d) {
+function chosenRun() {
   const p = S.params[S.current];
   return p.algorithm === "minimax" ? "minimax" : p.ordering === "on" ? "ordered" : "alphabeta";
 }
 
 function drawSide(d) {
-  const key = chosenRun(d), r = d.runs[key];
+  const key = chosenRun(), r = d.runs[key];
   showModes(true);
   stage(`${d.white ? "White" : "Black"} to move · ${r.name} · depth ${d.depth}`, r.best ? `best move ${r.best}` : "game over", true);
+  $("eff-card").style.display = "";
+  miniGraph(d.efficiency, key);
   if (currentMode() === "search") drawSearch(d, r); else drawLine(d, r);
 
   $("results-title").textContent = `${r.name}: result`;
@@ -485,8 +454,7 @@ function drawSide(d) {
         keys[i] === "minimax" ? {} : { ordering: keys[i] === "ordered" ? "on" : "off" });
       changed("algorithm");
     } }),
-    bars(keys.map((k) => ({ label: k === "ordered" ? "α-β + order" : d.runs[k].name, value: d.runs[k].nodes, color: COLORS[d.runs[k].name] }))),
-    el("p", { class: "note", style: "margin-top:8px", text: `Bars: nodes explored, log scale. Alpha-Beta skips ${saved(d.runs.alphabeta, mm)} of MiniMax's nodes, `
+    el("p", { class: "note", style: "margin-top:8px", text: `Alpha-Beta skips ${saved(d.runs.alphabeta, mm)} of MiniMax's nodes, `
       + `with captures first ${saved(d.runs.ordered, mm)}. Click a row to show that search.` }));
   document.querySelectorAll("#results .keyfacts dd").forEach((dd, i) => fx(dd, { opacity: 0, transform: "translateX(8px)" }, { duration: 320, delay: i * 50 }));
   countUp(document.querySelectorAll("#results .keyfacts dd")[2], r.nodes);
@@ -507,6 +475,7 @@ function drawLine(d, r) {
     $("info").innerHTML = (i ? `Move <b>${i}</b> of ${r.line.length - 1}: ${f.white ? "Black" : "White"} plays <b>${f.san}</b>` : "<b>The position of the assignment.</b> Play the best line for both sides.")
       + ` · Eval = <b>${signed(f.eval)}</b>` + (i && i === r.line.length - 1 ? ` · the end of the search: score <b>${signed(r.score)}</b>` : "")
       + `<div class="chips"><span class="chip">${r.pv}</span></div>`;
+    miniCursor(null);                                               // the graph is about the search
     setRepr("FEN", f.fen, "the position in Forsyth–Edwards Notation");
     drawElements(d, f);
     if (S.delta) flashElements(f, r.line[i - S.delta]);
@@ -520,7 +489,7 @@ function drawElements(d, f) {
   $("chart").replaceChildren(
     table(["element", "White", "Black", "W − B"], names.map((n, i) => [n, fmt(w[i]), fmt(b[i]), signed(w[i] - b[i])])
       .concat([["<b>Eval</b>", fmt(total(w)), fmt(total(b)), `<b>${signed(f.eval)}</b>`]]), { num: [1, 2, 3] }),
-    el("p", { class: "note", text: "Centipawns. Positive: good for White (MAX). Negative: good for Black (MIN). Click for all algorithms side by side." }));
+    el("p", { class: "note", text: "Centipawns. Positive: good for White (MAX). Negative: good for Black (MIN). Click for the graphs of all algorithms." }));
 }
 
 /* the rows of the evaluation that this move changed light up: green for White, red for Black */
@@ -574,6 +543,7 @@ function drawSearch(d, r) {
       + `<div class="chips"><span class="chip">${line.length ? line.join(" ") : "root"}</span></div>`;
     setRepr("board", n.board.match(/.{8}/g).reverse().join("/"), "the 64 squares, rank 8 first");
     treeLegend(r);
+    miniCursor(t.events.slice(0, i + 1).filter((e) => e[0] === "enter").length);
   });
 }
 
@@ -585,7 +555,7 @@ function treeLegend(r) {
   $("chart").replaceChildren(item("now", "the node of this step"), item("seen", "searched; its value is next to the move"),
     item("best", "the best move of its parent so far"), item("", "not reached yet"),
     ...(r.name === "MiniMax" ? [] : [item("pruned", "pruned by Alpha-Beta")]),
-    el("p", { class: "note", style: "margin-top:8px", text: "Each row shows all moves of one node on the current path. Rows alternate between MAX (White) and MIN (Black). Click for all algorithms side by side." }));
+    el("p", { class: "note", style: "margin-top:8px", text: "Each row shows all moves of one node on the current path. Rows alternate between MAX (White) and MIN (Black). Click for the graphs of all algorithms." }));
 }
 
 /* the nodes on the current path, each with the row of its moves */
@@ -640,11 +610,6 @@ function treeSvg(t, kids, state, current, kind = null) {
 
 /* ------------------------------------------------------------------ performance */
 
-function perfSeries(d, metric) {
-  return Object.keys(COLORS).map((name) => ({ name, color: COLORS[name],
-    points: d.rows.filter((r) => r.algorithm === name).map((r) => [r.depth, r[metric]]) }));
-}
-
 function drawPerformance(d) {
   showModes(false);
   setSteps(1, null);
@@ -652,10 +617,17 @@ function drawPerformance(d) {
   const deepest = d.rows[d.rows.length - 1].depth, last = d.rows.filter((r) => r.depth === deepest);
   const [mm, ab, ord] = last;
   stage(`${d.white ? "White" : "Black"} to move, depth 1–${deepest}`, `Alpha-Beta: ${ab.saved} % fewer nodes at depth ${deepest}`, true);
-  const label = { nodes: "nodes explored", ms: "execution time (ms)" }[S.metric];
-  $("viz").replaceChildren(el("div", { class: "perf" }, [
-    toggle("Measure", [["nodes", "Nodes explored"], ["ms", "Execution time"]], S.metric, (v) => { S.metric = v; draw(); }),
-    logChart(perfSeries(d, S.metric), { yLabel: label })]));
+  $("eff-card").style.display = "none";                                     // the stage has the large graph
+  let key = store.get("d3-graph", "nodes");
+  if (!GRAPHS[key]) key = "nodes";
+  const view = new GraphView(d.efficiency, key, { onclick: () => openGraphs(view.key) }), picker = el("div", {});
+  const pick = (k) => {
+    store.set("d3-graph", k);
+    picker.replaceChildren(toggle("Graph", Object.entries(GRAPHS).map(([g, x]) => [g, x.label]), k, pick));
+    if (k !== view.key) view.show(k);
+  };
+  pick(key);
+  $("viz").replaceChildren(el("div", { class: "perf" }, [picker, view.box]));
   const same = d.rows.every((r) => { const b = d.rows.find((x) => x.depth === r.depth); return b.score === r.score && b.best_move === r.best_move; });
   $("info").innerHTML = `At depth ${deepest}: MiniMax <b>${fmt(mm.nodes)}</b> nodes, Alpha-Beta <b>${fmt(ab.nodes)}</b> (${ab.speedup}× faster), `
     + `with captures first <b>${fmt(ord.nodes)}</b> (${ord.speedup}× faster). `
@@ -672,27 +644,6 @@ function drawPerformance(d) {
       k > 1 ? `× ${(at("MiniMax", k).nodes / at("MiniMax", k - 1).nodes).toFixed(1)}` : "–",
       `${at("Alpha-Beta", k).saved.toFixed(1)} %`, `${at("Alpha-Beta + ordering", k).saved.toFixed(1)} %`]), { num: [1, 2, 3] }),
     el("p", { class: "note", text: "Growth: nodes compared with one ply less. Saved: nodes that Alpha-Beta did not visit. Times vary between runs; node counts do not." }));
-}
-
-/* ------------------------------------------------------------------ the full comparison (click the card or press C) */
-
-function openCompare() {
-  const d = S.data;
-  if (!d || d.problem !== S.current) return;
-  if (d.problem === "compare") {
-    openModal("MiniMax against Alpha-Beta", `${d.white ? "White" : "Black"} to move · nodes and time by depth`, el("div", {}, [
-      table(["depth", "algorithm", "nodes", "ms", "best move", "score", "principal variation"], d.rows.map((r) =>
-        [r.depth, r.algorithm, fmt(r.nodes), fmt(r.ms), r.best_move, signed(r.score), r.pv]), { num: [2, 3, 5] }),
-      logChart(perfSeries(d, "ms"), { w: 1000, h: 320, yLabel: "execution time (ms)" })]));
-    return;
-  }
-  const runs = Object.values(d.runs), fewest = Math.min(...runs.map((r) => r.nodes)), fastest = Math.min(...runs.map((r) => r.ms));
-  openModal("Every algorithm on this position", `${d.white ? "White" : "Black"} to move, depth ${d.depth} · ★ = fewest nodes / fastest`,
-    el("div", {}, [el("div", { class: "cards" }, runs.map((r) => card(r.name, COLORS[r.name], [
-      ["best move", r.best || "–"], ["score", signed(r.score)], ["nodes", fmt(r.nodes)], ["leaves", fmt(r.leaves)],
-      ["cut-offs", fmt(r.cutoffs)], ["ms", fmt(r.ms)]], [r.nodes === fewest ? 2 : -1, r.ms === fastest ? 5 : -1]))),
-    table(["algorithm", "principal variation"], runs.map((r) => [r.name, r.pv])),
-    el("p", { class: "note", text: "Alpha-Beta returns MiniMax's score, move and variation: it only skips branches that cannot change them." })]));
 }
 
 init();
