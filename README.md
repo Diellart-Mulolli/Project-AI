@@ -24,7 +24,7 @@ This project covers all of them:
 | 4. Informed techniques | [Detyra 2 theory.md § 4](2.Informed-Search-Techniques/docs/theory.md#section-4-informed-techniques) | Blocked N-Queens: greedy best-first, A*, admissible heuristics, dominance and b\* |
 | 5. Metaheuristics: local search | [§ 5](2.Informed-Search-Techniques/docs/theory.md#section-5-metaheuristics-local-search) | Torso: hill climbing, genetic algorithm, simulated annealing, tabu search |
 | 6. CSP (and SAT) | [§ 6](2.Informed-Search-Techniques/docs/theory.md#section-6-constraint-satisfaction-problems) | Killer Sudoku, Guest Seating, N-Queens as a CSP: propagation, backtracking, forward checking, MRV, min-conflicts, CSP → CNF, GSAT, WalkSAT |
-| 7. Adversarial search and games | [Detyra 3 theory.md](3.Adversarial-Search-Techniques/docs/theory.md) | a chess endgame: game tree, MiniMax, Alpha-Beta Pruning, evaluation function, move ordering |
+| 7. Adversarial search and games | [Detyra 3, § Theory](3.Adversarial-Search-Techniques/problems/chess_endgame/chess_endgame.md#theory-course-section-7) | a chess endgame: game tree, MiniMax, Alpha-Beta Pruning, evaluation function, move ordering |
 
 ## Requirements
 
@@ -69,11 +69,11 @@ Project-AI/
 │   └── tests/                       one test file per package
 └── 3.Adversarial-Search-Techniques/ Detyra 3
     ├── game/                        board.py (chess rules, FEN, notation), evaluation.py (the four elements)
-    ├── search/                      minimax.py (MiniMax, Alpha-Beta), trace.py (the replay for the UI)
-    ├── problems/chess_endgame/      chess_endgame.py (program, experiment), chess_endgame.md, results/
-    ├── docs/theory.md               course section 7
+    ├── search/                      minimax.py (MiniMax, Alpha-Beta), trace.py (the replay for the UI),
+    │                                efficiency.py (the data of the graphs)
+    ├── problems/chess_endgame/      chess_endgame.py (program, experiment), chess_endgame.md (analysis, course section 7), results/
     ├── ui/                          the browser UI: app.py (server), static/ (page)
-    └── tests/                       test_board.py, test_search.py, test_cli.py, test_ui.py
+    └── tests/                       test_board.py, test_search.py, test_efficiency.py, test_cli.py, test_ui.py
 ```
 
 In each Detyra 1 problem folder, `<name>.py` is the problem itself: a fast dedicated solver for the
@@ -444,11 +444,16 @@ The page has the same style as the Detyra 2 UI:
 
 | Tab | Centre | Right |
 |---|---|---|
-| White to move, Black to move | **Solution:** plays the principal variation on the board. **Search:** replays the search with the game tree, α, β and the pruned moves (the first 600 nodes) | best move, score, nodes, time, principal variation; the three searches side by side; the evaluation split into its four elements |
-| Performance | nodes or time by depth, on a log scale, measured live | the comparison table; growth per ply and nodes saved |
+| White to move, Black to move | **Solution:** plays the principal variation on the board. **Search:** replays the search with the game tree, α, β and the pruned moves (the first 600 nodes) | best move, score, nodes, time, principal variation; the three searches side by side; a small efficiency graph with a marker for the step shown; the evaluation split into its four elements |
+| Performance | the efficiency graphs, measured live | the comparison table; growth per ply and nodes saved |
+
+**Efficiency graphs.** Every search leads to the same pop-up as in Detyra 1 (click a graph or press `C`): one card per
+algorithm with the best values starred, and a graph with linear or log scales. Hovering reads out MiniMax, Alpha-Beta and
+Alpha-Beta with ordering together. The graphs are nodes by depth (with the best case in theory), time by depth, the
+effective branching factor b\*, nodes per level, and the progress of each search; the last tab is the full table.
 
 Moves glide over the board, taken pieces fade out, tree rows unfold, pruned moves are crossed out one by one and
 the charts draw themselves. The effects use the browser's own animations (no library), get shorter as the player
 runs faster, and are off when the system asks for reduced motion.
 
-Keyboard: `1`–`3` tab, `Space` play, `←` `→` step, `Home` `End`, `S` search / solution, `C` comparison.
+Keyboard: `1`–`3` tab, `Space` play, `←` `→` step, `Home` `End`, `S` search / solution, `C` graphs.
