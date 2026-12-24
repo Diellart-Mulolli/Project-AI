@@ -34,7 +34,7 @@ const wait = (node, ms) => { node.style.setProperty("--d", `${Math.round(ms)}ms`
 const fmt = (x) => (x === null || x === undefined ? "–" : typeof x === "number" ? x.toLocaleString("en-US") : x);
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
 };
 
@@ -215,7 +215,8 @@ async function run() {
   S.clock = setInterval(() => { $("status").textContent = `running… ${((performance.now() - started) / 1000).toFixed(0)} s`; }, 250);
   $("status").textContent = "running…";
   try {
-    const res = await fetch("/api/run?" + new URLSearchParams({ problem: key, ...S.params[key] }));
+    const res = await fetch("/api/run?" + new URLSearchParams({ problem: key, ...S.params[key] }))
+      .catch(() => { throw new Error("The server does not answer. Is ui/app.py still running?"); });
     const data = await res.json();
     if (token !== S.token) return;
     if (data.error) throw new Error(data.error);
@@ -230,7 +231,7 @@ async function run() {
     setSteps(1, null);
     noRepr();
     for (const id of ["results", "chart", "info"]) $(id).replaceChildren();
-    $("viz").replaceChildren(el("div", { class: "msg error", text: String(e.message || e) }));
+    $("viz").replaceChildren(el("div", { class: "msg error" }, [el("p", { text: String(e.message || e) }), el("button", { class: "retry", text: "Try again", onclick: run })]));
     $("status").textContent = "";
   } finally {
     if (token === S.token) { clearInterval(S.clock); $("loader").classList.remove("on"); }

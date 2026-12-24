@@ -1,13 +1,18 @@
 """Checks for the Detyra 3 UI server.  Run: python3 -m unittest discover tests -v"""
+import contextlib
 import gzip
+import io
 import json
 import os
 import sys
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -56,6 +61,33 @@ class UiTest(unittest.TestCase):
     def test_depth_is_limited(self):
         self.assertEqual([app.get_depth({"depth": x}, 3) for x in ("99", "-1", "x")], [app.MAX_DEPTH, 1, 3])
 
+    def test_the_same_request_is_computed_once(self):
+        calls, real = [], app.RUNNERS["white"]
+
+        def slow(query):
+            calls.append(query)
+            time.sleep(0.2)
+            return real(query)
+        app._cache.clear()
+        with mock.patch.dict(app.RUNNERS, white=slow):
+            with ThreadPoolExecutor(5) as pool:
+                bodies = list(pool.map(app.run_cached, [{"problem": "white", "depth": "1"}] * 5))
+        self.assertEqual((len(calls), len(set(bodies)), app._running), (1, 1, {}))
+
+    def test_a_failed_search_can_be_repeated(self):
+        app._cache.clear()
+        with mock.patch.dict(app.RUNNERS, white=mock.Mock(side_effect=RuntimeError("no"))):
+            with self.assertRaises(RuntimeError):
+                run(problem="white", depth=1)
+        self.assertEqual(run(problem="white", depth=1)["runs"]["minimax"]["nodes"], 9)
+
+    def test_busy_port(self):
+        with ThreadingHTTPServer(("127.0.0.1", 0), app.Handler) as server:
+            with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as stop:
+                app.main(["--no-browser", "--port", str(server.server_address[1])])
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn("already running", err.getvalue())
+
     def test_http_server(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -67,11 +99,13 @@ class UiTest(unittest.TestCase):
                     self.assertIn(text, r.read())
             with urllib.request.urlopen(base + "/api/run?problem=white&depth=1") as r:
                 self.assertEqual(json.loads(gzip.decompress(r.read()))["runs"]["minimax"]["nodes"], 9)
-            for path, code in (("/../app.py", 404), ("/api/run?problem=chess", 500)):
+            for path, code in (("/../app.py", 404), ("/api/run?problem=chess", 400), ("/api/run", 400)):
                 with self.assertRaises(urllib.error.HTTPError) as caught:
                     urllib.request.urlopen(base + path)
                 self.assertEqual(caught.exception.code, code)
                 caught.exception.close()
+            with urllib.request.urlopen(urllib.request.Request(base + "/", method="HEAD")) as r:
+                self.assertEqual((r.status, r.read()), (200, b""))
         finally:
             server.shutdown()
             server.server_close()

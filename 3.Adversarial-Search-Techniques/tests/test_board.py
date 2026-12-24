@@ -1,5 +1,6 @@
 """Checks for the chess rules.  Run: python3 -m unittest discover tests -v"""
 import os
+import random
 import sys
 import unittest
 
@@ -41,7 +42,12 @@ class BoardTest(unittest.TestCase):
 
     def test_bad_fens(self):
         for fen in ("", "8/8/8/8/8/8/8/8 w - - 0 1", "9/8/8/8/8/8/8/Kk6 w - - 0 1", "8/8/8/8/8/8/8/K1k5 x - - 0 1",
-                    "P7/8/8/8/8/8/8/K1k5 w - - 0 1", "K7/8/8/8/8/8/8/r1k5 b - - 0 1", "8/8/8/8/8/8/8/K1k5 w - z9 0 1"):
+                    "P7/8/8/8/8/8/8/K1k5 w - - 0 1", "K7/8/8/8/8/8/8/r1k5 b - - 0 1", "8/8/8/8/8/8/8/K1k5 w - z9 0 1",
+                    "4k3/8/8/8/3pK3/8/8/8 b - e3 0 1",                  # en passant would take the king
+                    "4k3/8/8/8/3P4/8/8/4K3 w - e3 0 1", "4k3/8/8/3P4/8/8/8/4K3 w - e6 0 1",      # no pawn has jumped
+                    "4k3/8/8/8/8/8/8/4K3 w - - -5 0", "4k3/8/8/8/8/8/8/4K3 w - - a b",
+                    "4k3/......../8/8/8/8/8/4K3 w - - 0 1", "4k3/pppppppp/p7/8/8/8/8/4K3 w - - 0 1",
+                    "4k3/8/8/8/QQQQQQQQ/QQQQQQQQ/8/K7 w - - 0 1"):
             with self.assertRaises(ValueError, msg=fen):
                 parse_fen(fen)
 
@@ -53,6 +59,19 @@ class BoardTest(unittest.TestCase):
         self.assertEqual(san(pos, by_uci(pos, "e1c1")), "O-O-O")
         pos = parse_fen("7k/P7/8/8/8/8/8/K7 w - - 0 1")
         self.assertEqual(san(pos, by_uci(pos, "a7a8q")), "a8=Q+")
+
+    def test_random_games(self):
+        """Every position of 40 random games is legal, and its FEN describes it completely."""
+        rng = random.Random(3)
+        for game in range(40):
+            pos = parse_fen((START_FEN, KIWIPETE, ENDGAME, PROMOTIONS)[game % 4])
+            for _ in range(60):
+                kids = successors(pos)
+                if not kids:
+                    break
+                move, pos = rng.choice(kids)
+                self.assertEqual((pos.board.count("K"), pos.board.count("k")), (1, 1))
+                self.assertEqual(parse_fen(to_fen(pos)), pos)
 
     def test_notation(self):
         pos = parse_fen("6k1/5ppp/8/8/8/8/8/R3K2R w - - 0 1")

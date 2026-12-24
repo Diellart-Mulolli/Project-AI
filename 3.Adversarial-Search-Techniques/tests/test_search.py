@@ -1,12 +1,14 @@
 """Checks for the evaluation, MiniMax and Alpha-Beta.  Run: python3 -m unittest discover tests -v"""
 import os
+import random
 import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from game.board import ASSIGNMENT_FEN, START_FEN, legal_moves, parse_fen, perft, play, uci, with_side  # noqa: E402
+from game.board import (ASSIGNMENT_FEN, START_FEN, legal_moves, parse_fen, perft, play, successors,  # noqa: E402
+                        to_fen, uci, with_side)
 from game.evaluation import breakdown, evaluate, side_values  # noqa: E402
 from search.minimax import MATE, best_move, mate_in, search  # noqa: E402
 from search.trace import Trace, TraceFull  # noqa: E402
@@ -61,6 +63,21 @@ class SearchTest(unittest.TestCase):
                 mm, ab = search(pos, depth, "minimax", ordered), search(pos, depth, "alphabeta", ordered)
                 self.assertEqual((mm.score, mm.pv), (ab.score, ab.pv), (pos, depth, ordered))
                 self.assertLessEqual(ab.nodes, mm.nodes)
+
+    def test_random_positions(self):
+        """The two algorithms also agree far away from the assignment's position."""
+        rng = random.Random(7)
+        for _ in range(12):
+            pos = parse_fen(ASSIGNMENT_FEN)
+            for _ in range(rng.randint(1, 12)):
+                kids = successors(pos)
+                if not kids:
+                    break
+                pos = rng.choice(kids)[1]
+            mm, ab, best = (search(pos, 3, a, o) for a, o in (("minimax", False), ("alphabeta", False), ("alphabeta", True)))
+            self.assertEqual((mm.score, mm.pv), (ab.score, ab.pv), to_fen(pos))
+            self.assertEqual(mm.score, best.score, to_fen(pos))
+            self.assertLessEqual(ab.nodes, mm.nodes)
 
     def test_depth_four_white(self):
         mm, ab = search(POS, 4, "minimax"), search(POS, 4, "alphabeta")

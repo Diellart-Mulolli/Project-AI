@@ -73,7 +73,7 @@ Project-AI/
     ├── problems/chess_endgame/      chess_endgame.py (program, experiment), chess_endgame.md, results/
     ├── docs/theory.md               course section 7
     ├── ui/                          the browser UI: app.py (server), static/ (page)
-    └── tests/                       test_board.py, test_search.py, test_ui.py
+    └── tests/                       test_board.py, test_search.py, test_cli.py, test_ui.py
 ```
 
 In each Detyra 1 problem folder, `<name>.py` is the problem itself: a fast dedicated solver for the

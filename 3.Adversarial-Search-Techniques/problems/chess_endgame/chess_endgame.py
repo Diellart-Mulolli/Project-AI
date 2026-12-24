@@ -7,6 +7,7 @@
 """
 import argparse
 import csv
+import io
 import math
 import os
 import sys
@@ -15,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
 
-from game.board import ASSIGNMENT_FEN, line_san, parse_fen, show, to_fen, with_side  # noqa: E402
+from game.board import ASSIGNMENT_FEN, in_check, line_san, parse_fen, show, to_fen, with_side  # noqa: E402
 from game.evaluation import ELEMENTS, breakdown, evaluate  # noqa: E402
 from search.minimax import ALGORITHMS, mate_in, measure, search  # noqa: E402
 
@@ -78,7 +79,7 @@ def compare(pos, max_depth, repeat=3):
             rows.append({"side": "white" if pos.white else "black", "depth": depth, "algorithm": name, "nodes": r.nodes,
                          "ms": round(r.seconds * 1000, 2), "best_move": moves[0] if moves else "-", "score": r.score,
                          "pv": numbered(pos, r.pv), "saved": round(100 * (1 - r.nodes / base.nodes), 1),
-                         "speedup": round(base.seconds / r.seconds, 1)})
+                         "speedup": round(base.seconds / max(r.seconds, 1e-9), 1)})
     return rows
 
 
@@ -125,7 +126,23 @@ def chart(rows, metric, label):
     return "\n".join(out + ["</svg>"]) + "\n"
 
 
+def save(path, text):
+    """Write the whole file or nothing: an interrupted run never leaves half a result behind."""
+    part = path + ".part"
+    try:
+        with open(part, "w", newline="", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(part, path)
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+
+
 def experiment(pos, max_depth, repeat, folder):
+    if folder:
+        os.makedirs(folder, exist_ok=True)              # fail now, not after the measurements
+        if not os.access(folder, os.W_OK):
+            raise PermissionError(f"cannot write to {folder}")
     rows = []
     for side, white in SIDES.items():
         part = compare(with_side(pos, white), max_depth, repeat)
@@ -136,14 +153,13 @@ def experiment(pos, max_depth, repeat, folder):
                 print(f"  depth {r['depth']}: {r['pv']}")
         print()
     if folder:
-        os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, "comparison.csv"), "w", newline="", encoding="utf-8") as fh:
-            writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
-            writer.writeheader()
-            writer.writerows(rows)
+        table = io.StringIO()
+        writer = csv.DictWriter(table, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+        save(os.path.join(folder, "comparison.csv"), table.getvalue())
         for metric, label in (("nodes", "nodes explored"), ("ms", "execution time (ms)")):
-            with open(os.path.join(folder, f"{metric}.svg"), "w", encoding="utf-8") as fh:
-                fh.write(chart(rows, metric, label))
+            save(os.path.join(folder, f"{metric}.svg"), chart(rows, metric, label))
         print(f"Saved comparison.csv, nodes.svg and ms.svg in {folder}")
     return rows
 
@@ -165,11 +181,17 @@ def main(argv=None):
     try:
         pos = parse_fen(args.fen)
         sides = [args.side] if args.side != "both" else list(SIDES)
+        if args.side == "both" and not args.experiment and in_check(pos.board, pos.white):
+            sides = ["white" if pos.white else "black"]
+            print(f"{sides[0].title()} is in check, so only {sides[0].title()} can be to move.\n")
         positions = [with_side(pos, SIDES[side]) for side in (SIDES if args.experiment else sides)]
     except ValueError as exc:
         ap.error(str(exc))
     if args.experiment:
-        experiment(pos, depth, args.repeat, args.out)
+        try:
+            experiment(pos, depth, args.repeat, args.out)
+        except OSError as exc:
+            ap.error(f"cannot save the results: {exc}")
         return 0
     print(show(pos) + "\n")
     algorithms = list(ALGORITHMS) if args.algorithm == "both" else [args.algorithm]
@@ -180,4 +202,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit("\nStopped.")

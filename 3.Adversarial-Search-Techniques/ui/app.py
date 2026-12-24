@@ -39,6 +39,7 @@ TRACE_NODES = 600
 CACHE_SIZE = 40
 _cache = OrderedDict()
 _lock = threading.Lock()
+_running = {}                                   # one lock per search in progress
 
 MODEL = [
     ["Model", """
@@ -107,6 +108,10 @@ PROBLEMS = {
 }
 
 
+class BadRequest(ValueError):
+    """The page asked for something that does not exist."""
+
+
 def get_depth(query, default):
     try:
         value = int(query.get("depth", default))
@@ -163,23 +168,34 @@ RUNNERS = {"white": lambda q: run_side(q, True), "black": lambda q: run_side(q, 
 def run_cached(query):
     problem = query.get("problem")
     if problem not in RUNNERS:
-        raise ValueError(f"unknown problem {problem!r}")
+        raise BadRequest(f"unknown problem {problem!r}")
     # only what changes the answer: the algorithm shown is chosen in the page
-    key = (problem, get_depth(query, 4 if problem == "compare" else 3), query.get("side") if problem == "compare" else None)
+    key = (problem, get_depth(query, 4 if problem == "compare" else 3), query.get("side") == "black" if problem == "compare" else None)
     with _lock:
-        if key in _cache:
-            _cache.move_to_end(key)
-            return _cache[key]
+        running = _running.setdefault(key, threading.Lock())
+    with running:                                   # the same request twice: the second waits for the first's answer
+        try:
+            with _lock:
+                if key in _cache:
+                    _cache.move_to_end(key)
+                    return _cache[key]
+            body = answer(problem, query)
+            with _lock:
+                _cache[key] = body
+                while len(_cache) > CACHE_SIZE:
+                    _cache.popitem(last=False)
+            return body
+        finally:
+            with _lock:
+                _running.pop(key, None)
+
+
+def answer(problem, query):
     started = time.perf_counter()
     data = RUNNERS[problem](query)
     data["problem"] = problem
     data["server_ms"] = round((time.perf_counter() - started) * 1000, 1)
-    body = gzip.compress(json.dumps(data, separators=(",", ":")).encode())
-    with _lock:
-        _cache[key] = body
-        while len(_cache) > CACHE_SIZE:
-            _cache.popitem(last=False)
-    return body
+    return gzip.compress(json.dumps(data, separators=(",", ":")).encode())
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -194,10 +210,21 @@ class Handler(BaseHTTPRequestHandler):
         if gzipped:
             self.send_header("Content-Encoding", "gzip")
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def error(self, code, message):
+        self.send(code, json.dumps({"error": message}).encode(), "application/json")
 
     def do_GET(self):
-        url = urlparse(self.path)
+        try:
+            self.route(urlparse(self.path))
+        except ConnectionError:                         # the page moved on to a newer request
+            pass
+
+    do_HEAD = do_GET
+
+    def route(self, url):
         try:
             if url.path in FILES:
                 name = FILES[url.path]
@@ -210,10 +237,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, run_cached(query), "application/json", gzipped=True)
             else:
                 self.send(404, b"not found", "text/plain")
-        except BrokenPipeError:                         # the page moved on to a newer request
-            pass
-        except Exception as exc:                        # report the error to the page instead of hanging
-            self.send(500, json.dumps({"error": f"{type(exc).__name__}: {exc}"}).encode(), "application/json")
+        except ConnectionError:
+            raise
+        except BadRequest as exc:
+            self.error(400, str(exc))
+        except Exception as exc:                        # we are wrong: tell the page instead of hanging
+            self.error(500, f"{type(exc).__name__}: {exc}")
 
 
 def main(argv=None):
@@ -221,15 +250,22 @@ def main(argv=None):
     ap.add_argument("--port", type=int, default=8002)
     ap.add_argument("--no-browser", action="store_true")
     args = ap.parse_args(argv)
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
-    url = f"http://127.0.0.1:{args.port}/"
+    if not 0 <= args.port <= 65535:
+        ap.error("--port must be between 0 and 65535")
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    except OSError as exc:
+        ap.error(f"cannot use port {args.port} ({exc.strerror}). Is the UI already running? Try --port {args.port % 65535 + 1}")
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"Adversarial search UI on {url}  (Ctrl+C to stop)", flush=True)
     if not args.no_browser:
         threading.Timer(0.5, webbrowser.open, [url]).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        pass
+        print("\nStopped.")
+    finally:
+        server.server_close()
     return 0
 
 

@@ -75,12 +75,15 @@ def parse_fen(fen):
     rows = []
     for rank in ranks:
         row = "".join(EMPTY * int(ch) if ch in "12345678" else ch for ch in rank)
-        if len(row) != 8 or any(ch not in "PNBRQKpnbrqk." for ch in row):
+        if len(row) != 8 or any(ch not in "PNBRQKpnbrqk12345678" for ch in rank):
             raise ValueError(f"bad rank {rank!r}")
         rows.append(row)
     board = tuple("".join(reversed(rows)))
     if board.count("K") != 1 or board.count("k") != 1:
         raise ValueError("each side needs exactly one king")
+    for own, pawn in ((str.isupper, "P"), (str.islower, "p")):
+        if sum(map(own, board)) > 16 or board.count(pawn) > 8:
+            raise ValueError("a side has at most 16 pieces, 8 of them pawns")
     if any(p in "Pp" for p in board[:8] + board[56:]):
         raise ValueError("a pawn cannot stand on the first or last rank")
     if fields[1] not in ("w", "b"):
@@ -93,6 +96,12 @@ def parse_fen(fen):
                        and board[CASTLING[ch][0]] == ("K" if ch in "KQ" else "k")
                        and board[CASTLING[ch][2]] == ("R" if ch in "KQ" else "r"))
     ep = None if fields[3] == "-" else square_index(fields[3])
+    if ep is not None:                                # the other side's pawn has just jumped over this square
+        rank, back, pawn = (5, -8, "p") if fields[1] == "w" else (2, 8, "P")
+        if ep // 8 != rank or board[ep] != EMPTY or board[ep + back] != pawn or board[ep - back] != EMPTY:
+            raise ValueError(f"no pawn can be taken en passant on {fields[3]}")
+    if not all(x.isascii() and x.isdigit() for x in fields[4:]):
+        raise ValueError("the clocks are whole numbers, 0 or more")
     clocks = [int(x) for x in fields[4:]] or [0, 1]
     pos = Position(board, fields[1] == "w", castling, ep, *clocks)
     if in_check(pos.board, not pos.white):
